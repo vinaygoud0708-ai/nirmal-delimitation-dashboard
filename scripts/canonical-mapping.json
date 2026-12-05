@@ -1,0 +1,222 @@
+{
+  "version": "1.0.0",
+  "district": {
+    "id": "nirmal",
+    "name": "Nirmal",
+    "state": "Telangana",
+    "parliamentConstituency": "Adilabad",
+    "censusYear": 2011,
+    "delimitationAnalysisYear": 2026
+  },
+  "constituencies": [
+    {
+      "id": "khanapur-st",
+      "name": "Khanapur (ST)",
+      "shortName": "Khanapur",
+      "reservation": "ST",
+      "parliamentConstituency": "Adilabad"
+    },
+    {
+      "id": "nirmal",
+      "name": "Nirmal",
+      "shortName": "Nirmal",
+      "reservation": "General",
+      "parliamentConstituency": "Adilabad"
+    },
+    {
+      "id": "mudhole",
+      "name": "Mudhole",
+      "shortName": "Mudhole",
+      "reservation": "General",
+      "parliamentConstituency": "Adilabad"
+    }
+  ],
+  "mandals": [
+    {
+      "id": "basar",
+      "name": "Basar",
+      "censusName": "Basar",
+      "gisName": "Basar",
+      "acId": "mudhole",
+      "aliases": ["Basara"]
+    },
+    {
+      "id": "bhainsa",
+      "name": "Bhainsa",
+      "censusName": "Bhainsa",
+      "gisName": "Bhainsa",
+      "acId": "mudhole",
+      "aliases": []
+    },
+    {
+      "id": "dasturabad",
+      "name": "Dasturabad",
+      "censusName": "Dasturabad",
+      "gisName": "Dasturabad",
+      "acId": "khanapur-st",
+      "aliases": ["Dastuarabad"]
+    },
+    {
+      "id": "dilawarpur",
+      "name": "Dilawarpur",
+      "censusName": "Dilawarpur",
+      "gisName": "Dilawarpur",
+      "acId": "nirmal",
+      "aliases": []
+    },
+    {
+      "id": "kaddam-peddur",
+      "name": "Kaddam (Peddur)",
+      "censusName": "Kaddam (Peddur)",
+      "gisName": "Kaddampeddur",
+      "acId": "khanapur-st",
+      "aliases": ["Kaddampeddur", "Kaddam Peddur", "Kaddam"]
+    },
+    {
+      "id": "khanapur",
+      "name": "Khanapur",
+      "censusName": "Khanapur",
+      "gisName": "Khanapur",
+      "acId": "khanapur-st",
+      "aliases": []
+    },
+    {
+      "id": "kubeer",
+      "name": "Kubeer",
+      "censusName": "Kubeer",
+      "gisName": "Kubeer",
+      "acId": "mudhole",
+      "aliases": []
+    },
+    {
+      "id": "kuntala",
+      "name": "Kuntala",
+      "censusName": "Kuntala",
+      "gisName": "Kuntala",
+      "acId": "mudhole",
+      "aliases": []
+    },
+    {
+      "id": "laxmanchanda",
+      "name": "Laxmanchanda",
+      "censusName": "Laxmanchanda",
+      "gisName": "Laxmanchanda",
+      "acId": "nirmal",
+      "aliases": []
+    },
+    {
+      "id": "lokeswaram",
+      "name": "Lokeswaram",
+      "censusName": "Lokeswaram",
+      "gisName": "Lokeshwaram",
+      "acId": "mudhole",
+      "aliases": ["Lokeshwaram"]
+    },
+    {
+      "id": "mamda",
+      "name": "Mamda",
+      "censusName": "Mamda",
+      "gisName": "Mamda",
+      "acId": "nirmal",
+      "aliases": ["Mamada"]
+    },
+    {
+      "id": "mudhole",
+      "name": "Mudhole",
+      "censusName": "Mudhole",
+      "gisName": "Mudhole",
+      "acId": "mudhole",
+      "aliases": []
+    },
+    {
+      "id": "narsapur-g",
+      "name": "Narsapur (G)",
+      "censusName": "Narsapur(G)*",
+      "gisName": "Narsapur_G",
+      "acId": "nirmal",
+      "aliases": ["Narsapur_G", "Narsapur (G)", "Narsapur G"]
+    },
+    {
+      "id": "nirmal",
+      "name": "Nirmal (Urban)",
+      "censusName": "Nirmal (M)",
+      "gisName": "Nirmal",
+      "acId": "nirmal",
+      "aliases": ["Nirmal Urban", "Nirmal (M)", "Nirmal U"]
+    },
+    {
+      "id": "nirmal-rural",
+      "name": "Nirmal Rural",
+      "censusName": "Nirmal Rural",
+      "gisName": "Nirmal Rural",
+      "acId": "nirmal",
+      "aliases": ["Nirmal_Rural"]
+    },
+    {
+      "id": "pembi",
+      "name": "Pembi",
+      "censusName": "Pembi",
+      "gisName": "Pembi",
+      "acId": "khanapur-st",
+      "aliases": []
+    },
+    {
+      "id": "sarangapur",
+      "name": "Sarangapur",
+      "censusName": "Sarangapur",
+      "gisName": "Sarangapur",
+      "acId": "nirmal",
+      "aliases": []
+    },
+    {
+      "id": "soan",
+      "name": "Soan",
+      "censusName": "Soan",
+      "gisName": "Soan",
+      "acId": "nirmal",
+      "aliases": []
+    },
+    {
+      "id": "tanoor",
+      "name": "Tanoor",
+      "censusName": "Tanoor",
+      "gisName": "Tanoor",
+      "acId": "mudhole",
+      "aliases": ["Tanur"]
+    }
+  ],
+  "form20CrossDistrictUnits": [
+    {
+      "form20Name": "Inderavelly",
+      "acName": "Khanapur (ST)",
+      "actualDistrict": "Adilabad",
+      "handling": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates"
+    },
+    {
+      "form20Name": "Jannaram",
+      "acName": "Khanapur (ST)",
+      "actualDistrict": "Mancherial",
+      "handling": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates"
+    },
+    {
+      "form20Name": "Sirikonda",
+      "acName": "Khanapur (ST)",
+      "actualDistrict": "Adilabad",
+      "handling": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates"
+    },
+    {
+      "form20Name": "Utnur",
+      "acName": "Khanapur (ST)",
+      "actualDistrict": "Adilabad",
+      "handling": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates"
+    }
+  ],
+  "knownOverlaps": [
+    {
+      "form20Name": "Narsapur_G",
+      "acName": "Mudhole",
+      "canonicalMandalId": "narsapur-g",
+      "handling": "duplicate/overlapping label in the Form 20 workbook; retained and flagged, never forced into a single AC bucket or used to create a synthetic split population"
+    }
+  ]
+}

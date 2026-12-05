@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nirmal dashboard">
+  <rect width="64" height="64" rx="14" fill="#0b1220"/>
+  <path d="M14 22l11-5 14 6 11-4v23l-11 4-14-6-11 5V22z" fill="none" stroke="#d6a93b" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="32" cy="30" r="4.5" fill="#d6a93b"/>
+  <path d="M32 41v-6" stroke="#d6a93b" stroke-width="3" stroke-linecap="round"/>
+</svg>

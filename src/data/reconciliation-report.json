@@ -1,0 +1,636 @@
+{
+  "generatedAt": "2026-12-05T19:29:05.211153+00:00",
+  "project": "Nirmal District Delimitation & Electoral Baseline Dashboard",
+  "district": "Nirmal, Telangana",
+  "baseline": "2011 Census used for 2026 delimitation analysis (not a 2026 projection)",
+  "sourceInventory": [
+    {
+      "name": "Nirmal District Census Exercise 2026.xlsx",
+      "exists": true,
+      "bytes": 3082566,
+      "sha256": "bbc2690c042bcdcf320703e7d7d790f1c453bef023bee30bb7e1ecb5a469d560",
+      "type": "Excel",
+      "usedFor": "Mandal Censes, Villege Wise data, Form 20, Muslim Data",
+      "sheets": {
+        "Form 20": {
+          "rowsRead": 24,
+          "columns": 12
+        },
+        "Mandal Censes": {
+          "rowsRead": 20,
+          "columns": 9,
+          "dataRows": 19
+        },
+        "Villege Wise data": {
+          "rowsReadAllDistricts": 1739,
+          "rowsReadNirmal": 426,
+          "columns": 20,
+          "dataRows": 19
+        },
+        "Muslim Data": {
+          "rowsRead": 12,
+          "columns": 4,
+          "usedInCoreTotals": false
+        }
+      }
+    },
+    {
+      "name": "Analasys.xlsx",
+      "exists": true,
+      "bytes": 3275870,
+      "sha256": "98475b218e2804d3667784d9e520edd507edd59f344e8bcdf12a42e14c27de5c",
+      "type": "Excel",
+      "usedFor": "2011 Urban Towns reference sheet",
+      "sheets": {
+        "2011 Urban Towns": {
+          "rowsRead": 23,
+          "nirmalRows": 3,
+          "columns": 15
+        },
+        "Villege Wise": {
+          "rowsRead": 1727,
+          "usedInCoreTotals": false,
+          "reason": "Duplicate headers and shifted columns; the Nirmal Census workbook is authoritative."
+        },
+        "Compleate Dist": {
+          "rowsRead": 1740,
+          "usedInCoreTotals": false,
+          "reason": "Broader Adilabad-region extract; not a Nirmal-only master."
+        }
+      }
+    },
+    {
+      "name": "Master file Final Nirmal.xlsx",
+      "exists": true,
+      "bytes": 27216778,
+      "sha256": "22b77253030737c9e1586720835744e1a92cc22dc1d2565bbcb8c2c127173dab",
+      "type": "Excel",
+      "usedFor": "Polling-station voter-roll extract",
+      "sheets": {
+        "Master Data": {
+          "rowsRead": 219763,
+          "columns": 18,
+          "pollingStations": 307,
+          "electors": 219763,
+          "mandalsCovered": 8
+        }
+      }
+    },
+    {
+      "name": "Nirmal Caste.xlsx",
+      "exists": true,
+      "bytes": 39171,
+      "sha256": "2bd731802ea4668c3bf7c163dd5f5ab60970b49d084a3e6bfd87a05782ddee17",
+      "type": "Excel",
+      "sheets": {
+        "Caste": 20,
+        "Villege wise": 151,
+        "Sub Caste": 135
+      },
+      "usedInCoreTotals": false,
+      "reason": "Partial 8-mandal Nirmal AC caste extract; the 19-mandal census master is the authoritative demographic source."
+    },
+    {
+      "name": "Mandal_Telangana.shp",
+      "type": "Shapefile",
+      "exists": true,
+      "crs": "WGS 1984 UTM Zone 44N (reprojected to EPSG:4326)",
+      "features": {
+        "statewideMandalFeatures": 621,
+        "nirmalMandalFeatures": 19
+      },
+      "usedFor": "19 Nirmal mandals and topology-aware constituency dissolves"
+    },
+    {
+      "name": "TS_District_Boundary_33_FINAL.shp",
+      "type": "Shapefile",
+      "exists": true,
+      "crs": "WGS 1984 UTM Zone 44N (reprojected to EPSG:4326)",
+      "usedFor": "Nirmal district outer boundary"
+    },
+    {
+      "name": "Maps Images",
+      "type": "PNG reference images",
+      "usedFor": "Visual reference only",
+      "note": "Not georeferenced vector data; no geometry extracted from images."
+    },
+    {
+      "name": "Sample-dashboard.html",
+      "type": "HTML prototype",
+      "usedFor": "Not used",
+      "note": "Titled for Adilabad district and unrelated to the Nirmal data model."
+    }
+  ],
+  "totals": {
+    "population": {
+      "value": 709418,
+      "source": "Mandal Censes / Villege Wise data",
+      "status": "available"
+    },
+    "sc": {
+      "value": 108085,
+      "source": "Mandal Censes",
+      "status": "available"
+    },
+    "st": {
+      "value": 80576,
+      "source": "Mandal Censes",
+      "status": "available"
+    },
+    "scSt": {
+      "value": 188661,
+      "source": "Mandal Censes",
+      "status": "available"
+    },
+    "urban": {
+      "value": 151682,
+      "source": "Villege Wise data",
+      "status": "available"
+    },
+    "rural": {
+      "value": 557736,
+      "source": "Villege Wise data",
+      "status": "available"
+    },
+    "electors2023": {
+      "value": 724319,
+      "source": "ECI Detailed Results 2023",
+      "status": "supplemented-official"
+    },
+    "votesPolled2023": {
+      "value": 573372,
+      "source": "ECI Detailed Results 2023",
+      "status": "supplemented-official"
+    },
+    "turnoutPct2023": {
+      "value": 79.16,
+      "source": "ECI Detailed Results 2023",
+      "status": "supplemented-official"
+    },
+    "electors2024": {
+      "value": 738388,
+      "source": "CEO Telangana HoP-2024 final electors summary",
+      "status": "supplemented-official"
+    }
+  },
+  "counts": {
+    "censusMandalRows": 19,
+    "censusGrandTotalRows": 1,
+    "villageRowsAllDistricts": 1739,
+    "villageRowsNirmal": 426,
+    "urbanTownRowsNirmal": 3,
+    "gisMandalFeaturesNirmal": 19,
+    "matchedMandalFeatures": 19,
+    "unmatchedGisMandals": 0,
+    "constituencyFeatures": 3,
+    "districtFeatures": 1,
+    "form20Rows": 24,
+    "form20CurrentNirmalRows": 19,
+    "form20CrossDistrictRows": 4,
+    "form20OverlapRows": 1,
+    "form20UnmatchedRows": 0,
+    "pollingStationRows": 307,
+    "voterRollRows": 219763,
+    "pollingStationElectors": 219763,
+    "boothCoveredMandals": 8,
+    "urbanTownsNirmal": 3,
+    "districtBbox": [
+      77.7617345,
+      18.8452245,
+      78.952375,
+      19.3428822
+    ]
+  },
+  "checks": [
+    {
+      "id": "census_mandal_vs_village",
+      "label": "Mandal master population vs village-row population",
+      "expected": 709418,
+      "actual": 709418,
+      "difference": 0,
+      "status": "pass",
+      "note": "The 426 Nirmal-district village rows reconcile exactly to the 19-mandal master."
+    },
+    {
+      "id": "census_sc",
+      "label": "SC population reconciliation",
+      "expected": 108085,
+      "actual": 108085,
+      "difference": 0,
+      "status": "pass",
+      "note": "SC total is identical in the master and village sheets."
+    },
+    {
+      "id": "census_st",
+      "label": "ST population reconciliation",
+      "expected": 80576,
+      "actual": 80576,
+      "difference": 0,
+      "status": "pass",
+      "note": "ST total is identical in the master and village sheets."
+    },
+    {
+      "id": "census_sc_st",
+      "label": "SC + ST combined population",
+      "expected": 188661,
+      "actual": 188661,
+      "difference": 0,
+      "status": "pass",
+      "note": "SC + ST combined totals reconcile."
+    },
+    {
+      "id": "constituency_population",
+      "label": "Three Assembly Constituency population sum",
+      "expected": 709418,
+      "actual": 709418,
+      "difference": 0,
+      "status": "pass",
+      "note": "Khanapur (ST) + Nirmal + Mudhole = 709,418."
+    },
+    {
+      "id": "urban_rural",
+      "label": "Urban + rural population",
+      "expected": 709418,
+      "actual": 709418,
+      "difference": 0,
+      "status": "pass",
+      "note": "Urban towns remain separate reference records; village rows are not double-counted."
+    },
+    {
+      "id": "gis_mandals",
+      "label": "GIS mandal features matched to canonical hierarchy",
+      "expected": 19,
+      "actual": 19,
+      "difference": 0,
+      "status": "pass",
+      "note": "All 19 Nirmal mandals in the state shapefile were matched; 0 unmatched."
+    },
+    {
+      "id": "gis_constituencies",
+      "label": "Assembly Constituency polygons dissolved from 19 mandals",
+      "expected": 3,
+      "actual": 3,
+      "difference": 0,
+      "status": "pass",
+      "note": "The constituencies are topology-aware dissolves, so shared mandal edges cannot produce gaps or slivers."
+    },
+    {
+      "id": "form20_rows",
+      "label": "Form 20 mandal rows accounted for",
+      "expected": 24,
+      "actual": 24,
+      "difference": 0,
+      "status": "pass",
+      "note": "19 current Nirmal rows + 4 cross-district rows + 1 overlapping Narsapur_G row."
+    },
+    {
+      "id": "form20_share_sums",
+      "label": "Form 20 party share sums",
+      "expected": 1.0,
+      "actual": 1.0,
+      "difference": 0.0,
+      "status": "pass",
+      "note": "Every 2023 and 2024 mandal row sums to 100% within rounding tolerance."
+    },
+    {
+      "id": "booth_roll_extract",
+      "label": "Polling-station voter-roll extract",
+      "expected": 219763,
+      "actual": 219763,
+      "difference": 0,
+      "status": "pass",
+      "note": "The Master file covers 8 of 19 mandals (the Nirmal AC segment) and is a roll extract, not Form 20 votes."
+    },
+    {
+      "id": "booth_coverage",
+      "label": "Polling-station coverage across the district",
+      "expected": 19,
+      "actual": 8,
+      "difference": -11,
+      "status": "warn",
+      "note": "307 polling-station rows cover 8 Nirmal AC mandals; no booth-level rows were supplied for the other 11 mandals."
+    },
+    {
+      "id": "electors_official",
+      "label": "2023 Form 20 electors and votes polled",
+      "expected": 724319,
+      "actual": 724319,
+      "difference": 0,
+      "status": "warn",
+      "note": "The supplied workbook contains vote shares only. Absolute electors and votes polled are supplemented from the official ECI 2023 detailed results and labelled in the UI."
+    },
+    {
+      "id": "2024_electors",
+      "label": "2024 final electoral roll",
+      "expected": 738388,
+      "actual": 738388,
+      "difference": 0,
+      "status": "warn",
+      "note": "Supplemented from the CEO Telangana HoP-2024 final electors summary; kept separate from the 2023 turnout KPI."
+    },
+    {
+      "id": "gender_total",
+      "label": "District total male / female",
+      "expected": 709418,
+      "actual": 709418,
+      "difference": 0,
+      "status": "warn",
+      "note": "District male/female totals are supplemented from the Census 2011 district profile. Total gender split is not present in the supplied workbooks for every mandal."
+    },
+    {
+      "id": "natural_layers",
+      "label": "Forest and river vector layers",
+      "expected": "Supplied geometry",
+      "actual": "Not supplied",
+      "difference": null,
+      "status": "warn",
+      "note": "Only administrative shapefiles were supplied. No rivers or forest polygons exist in the workspace, so these layers ship empty and disabled rather than fabricated."
+    },
+    {
+      "id": "booth_votes",
+      "label": "Booth-level Form 20 vote counts",
+      "expected": "Form 20 booth counts",
+      "actual": "Not supplied",
+      "difference": null,
+      "status": "warn",
+      "note": "The Form 20 sheet contains mandal vote shares only. Booth-level electors come from the Master voter-roll extract; booth-level votes remain unavailable."
+    },
+    {
+      "id": "geometry_outputs",
+      "label": "WGS84 geometry outputs",
+      "expected": "19 mandals / 3 ACs / 1 district",
+      "actual": "19 / 3 / 1",
+      "difference": 0,
+      "status": "pass",
+      "note": "Full precision retained; ring winding enforced; natural layers ship empty by design."
+    }
+  ],
+  "flags": [
+    {
+      "severity": "info",
+      "field": "Census year",
+      "message": "All demographic figures are 2011 Census baseline values used for 2026 delimitation analysis, not 2026 population projections."
+    },
+    {
+      "severity": "warning",
+      "field": "Form 20 absolute totals",
+      "message": "The supplied Form 20 sheet has vote-share percentages but no absolute electors, votes polled, or booth counts. Official ECI 2023 AC totals are supplemented and labelled."
+    },
+    {
+      "severity": "warning",
+      "field": "Polling-station coverage",
+      "message": "The Master voter-roll extract covers only the 8 Nirmal AC mandals (307 parts, 219,763 electors). No booth rows exist for Khanapur (ST) or Mudhole."
+    },
+    {
+      "severity": "warning",
+      "field": "Gender split",
+      "message": "SC and ST male/female columns exist for every mandal; total male/female is only supplemented at district level because it is absent from the supplied workbooks."
+    },
+    {
+      "severity": "warning",
+      "field": "Forest / river geometry",
+      "message": "No river or forest vector files were supplied. Natural layers are disabled and spatial coverage is explicitly marked unavailable."
+    },
+    {
+      "severity": "warning",
+      "field": "Khanapur cross-district units",
+      "message": "Inderavelly, Jannaram, Sirikonda, and Utnur are retained in the Form 20 crosswalk but excluded from Nirmal district population and AC aggregates."
+    },
+    {
+      "severity": "warning",
+      "field": "Narsapur_G overlap",
+      "message": "Narsapur_G appears in both the Mudhole and Nirmal Form 20 blocks. It is kept and flagged; no split population is invented."
+    },
+    {
+      "severity": "info",
+      "field": "2024 election label",
+      "message": "The workbook labels the second share column '2024' but does not state whether it is the Assembly or Parliamentary contest. The UI keeps the label neutral."
+    },
+    {
+      "severity": "info",
+      "field": "Urban towns",
+      "message": "The 2011 Urban Towns sheet is kept as a separate reference table; urban population is already represented in the village rows and is not added twice."
+    }
+  ],
+  "fieldAvailability": [
+    {
+      "field": "Total population",
+      "scope": "District / AC / mandal",
+      "status": "available",
+      "source": "Mandal Censes + Villege Wise data (2011 Census baseline)"
+    },
+    {
+      "field": "SC / ST population and percentage",
+      "scope": "District / AC / mandal",
+      "status": "available",
+      "source": "Mandal Censes + Villege Wise data"
+    },
+    {
+      "field": "Urban / rural population",
+      "scope": "District / AC / mandal",
+      "status": "available",
+      "source": "Villege Wise data (Area Type)"
+    },
+    {
+      "field": "SC / ST male / female",
+      "scope": "District / AC / mandal",
+      "status": "available",
+      "source": "Villege Wise data"
+    },
+    {
+      "field": "Total male / female",
+      "scope": "District",
+      "status": "supplemented",
+      "source": "Census 2011 district profile"
+    },
+    {
+      "field": "Total male / female",
+      "scope": "AC / mandal",
+      "status": "unavailable",
+      "source": "Not present in supplied workbooks"
+    },
+    {
+      "field": "2023 Form 20 electors / votes polled",
+      "scope": "AC / district",
+      "status": "supplemented",
+      "source": "Election Commission of India, Detailed Results 2023"
+    },
+    {
+      "field": "2023 Form 20 electors / votes polled",
+      "scope": "Mandal / booth",
+      "status": "unavailable",
+      "source": "Form 20 sheet contains shares only"
+    },
+    {
+      "field": "Form 20 2023 / 2024 vote shares",
+      "scope": "Form 20 mandal unit",
+      "status": "available",
+      "source": "Form 20 sheet"
+    },
+    {
+      "field": "Polling-station electors",
+      "scope": "Nirmal AC, 8 mandals",
+      "status": "partial",
+      "source": "Master Data voter-roll extract (307 parts)"
+    },
+    {
+      "field": "Forest / river spatial coverage",
+      "scope": "All",
+      "status": "unavailable",
+      "source": "No vector geometry supplied"
+    },
+    {
+      "field": "2024 final electors by gender",
+      "scope": "District / AC",
+      "status": "supplemented",
+      "source": "CEO Telangana HoP-2024 final electors summary"
+    }
+  ],
+  "unmatched": {
+    "gisMandalFeatures": [],
+    "censusMandalRows": [],
+    "form20Rows": [],
+    "crossDistrictForm20Rows": [
+      {
+        "id": "form20-khanapur-st-inderavelly",
+        "form20Name": "Inderavelly",
+        "acId": "khanapur-st",
+        "acName": "Khanapur (ST)",
+        "acBlockLabel": "Khanapur",
+        "mandalId": null,
+        "status": "cross_district",
+        "actualDistrict": "Adilabad",
+        "note": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates",
+        "election2023": {
+          "BRS": 0.33251808825028023,
+          "INC": 0.4030877407520636,
+          "BJP": 0.2090594109854275,
+          "Others": 0.05533476001222867
+        },
+        "election2024": {
+          "BRS": 0.09018970757782203,
+          "INC": 0.40399329210774554,
+          "BJP": 0.4649407818886909,
+          "Others": 0.04087621842574154
+        }
+      },
+      {
+        "id": "form20-khanapur-st-jannaram",
+        "form20Name": "Jannaram",
+        "acId": "khanapur-st",
+        "acName": "Khanapur (ST)",
+        "acBlockLabel": "Khanapur",
+        "mandalId": null,
+        "status": "cross_district",
+        "actualDistrict": "Mancherial",
+        "note": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates",
+        "election2023": {
+          "BRS": 0.29494586086415053,
+          "INC": 0.35282111599266613,
+          "BJP": 0.29885494862835993,
+          "Others": 0.0533780745148234
+        },
+        "election2024": {
+          "BRS": 0.11458912144224238,
+          "INC": 0.26165339260356857,
+          "BJP": 0.5900475396678397,
+          "Others": 0.033709946286349324
+        }
+      },
+      {
+        "id": "form20-khanapur-st-sirikonda",
+        "form20Name": "Sirikonda",
+        "acId": "khanapur-st",
+        "acName": "Khanapur (ST)",
+        "acBlockLabel": "Khanapur",
+        "mandalId": null,
+        "status": "cross_district",
+        "actualDistrict": "Adilabad",
+        "note": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates",
+        "election2023": {
+          "BRS": 0.34635453391623183,
+          "INC": 0.4390071922154844,
+          "BJP": 0.15075447750669863,
+          "Others": 0.0638837963615851
+        },
+        "election2024": {
+          "BRS": 0.14730381411661553,
+          "INC": 0.5051877831360514,
+          "BJP": 0.3008914218909835,
+          "Others": 0.046616980856349556
+        }
+      },
+      {
+        "id": "form20-khanapur-st-utnur",
+        "form20Name": "Utnur",
+        "acId": "khanapur-st",
+        "acName": "Khanapur (ST)",
+        "acBlockLabel": "Khanapur",
+        "mandalId": null,
+        "status": "cross_district",
+        "actualDistrict": "Adilabad",
+        "note": "retained in the Form 20 crosswalk; excluded from Nirmal district population and AC aggregates",
+        "election2023": {
+          "BRS": 0.2724369791531452,
+          "INC": 0.36626080635530517,
+          "BJP": 0.3023962200472494,
+          "Others": 0.05890599444430022
+        },
+        "election2024": {
+          "BRS": 0.13347011201064657,
+          "INC": 0.38918154596872573,
+          "BJP": 0.4320450260618831,
+          "Others": 0.045303315958744594
+        }
+      }
+    ],
+    "overlapForm20Rows": [
+      {
+        "id": "form20-mudhole-narsapurg",
+        "form20Name": "Narsapur_G",
+        "acId": "mudhole",
+        "acName": "Mudhole",
+        "acBlockLabel": "Mudhole",
+        "mandalId": "narsapur-g",
+        "status": "overlap",
+        "actualDistrict": "Nirmal",
+        "note": "duplicate/overlapping label in the Form 20 workbook; retained and flagged, never forced into a single AC bucket or used to create a synthetic split population",
+        "election2023": {
+          "BRS": 0.35159010600706714,
+          "INC": 0.07135091057352541,
+          "BJP": 0.4866811633596086,
+          "Others": 0.09037782005979886
+        },
+        "election2024": {
+          "BRS": 0.0880448856279672,
+          "INC": 0.2795281254495756,
+          "BJP": 0.5868220399942454,
+          "Others": 0.04560494892821177
+        }
+      }
+    ]
+  },
+  "methodology": {
+    "crs": "EPSG:4326 (WGS84), right-hand-rule winding",
+    "geometry": "Full-precision UTM44N → WGS84 conversion; mapshaper topology-aware dissolve for constituency polygons; no simplification.",
+    "numberFormat": "Indian digit grouping in the UI",
+    "populationYear": 2011,
+    "delimitationAnalysisYear": 2026,
+    "form20Year": 2023,
+    "supplementalYears": [
+      2023,
+      2024
+    ]
+  },
+  "geometry": {
+    "mandalFeatures": 19,
+    "constituencyFeatures": 3,
+    "districtFeatures": 1,
+    "districtBbox": [
+      77.7617345,
+      18.8452245,
+      78.952375,
+      19.3428822
+    ]
+  }
+}

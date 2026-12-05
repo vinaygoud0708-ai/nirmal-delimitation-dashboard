@@ -1,0 +1,133 @@
+{
+  "version": "1.0.0",
+  "purpose": "Official figures used only where the supplied workbooks contain vote shares or voter-roll extracts but no absolute Form 20 totals or total gender split. Every supplemented value is marked in the audit and in the UI.",
+  "census2011DistrictGender": {
+    "male": 346734,
+    "female": 362684,
+    "source": "Census of India 2011 district profile (Nirmal)"
+  },
+  "assembly2023": {
+    "election": "2023 Telangana Legislative Assembly General Election",
+    "source": "Election Commission of India — Detailed Results, Telangana 2023",
+    "sourceUrl": "https://www.eci.gov.in/eci-backend/public/all_files/full-statistical-reports/telangana/2023/Detailed_Results.pdf",
+    "district": {
+      "electors": 724319,
+      "votesPolled": 573372,
+      "turnoutPct": 79.16
+    },
+    "constituencies": {
+      "khanapur-st": {
+        "electors": 220942,
+        "votesPolled": 174239,
+        "turnoutPct": 78.86,
+        "winner": {
+          "candidate": "Vedma Bhojju",
+          "party": "INC",
+          "votes": 58870,
+          "votePct": 33.79
+        },
+        "runnerUp": {
+          "candidate": "Johnson Naik Bhukya",
+          "party": "BRS",
+          "votes": 54168,
+          "votePct": 31.09
+        },
+        "parties": {
+          "BRS": 54168,
+          "INC": 58870,
+          "BJP": 52398,
+          "Others": 8803
+        }
+      },
+      "nirmal": {
+        "electors": 253551,
+        "votesPolled": 196931,
+        "turnoutPct": 77.67,
+        "winner": {
+          "candidate": "Alleti Maheshwar Reddy",
+          "party": "BJP",
+          "votes": 106400,
+          "votePct": 54.03
+        },
+        "runnerUp": {
+          "candidate": "Allola Indrakaran Reddy",
+          "party": "BRS",
+          "votes": 55697,
+          "votePct": 28.28
+        },
+        "parties": {
+          "BRS": 55697,
+          "INC": 28642,
+          "BJP": 106400,
+          "Others": 6192
+        }
+      },
+      "mudhole": {
+        "electors": 249826,
+        "votesPolled": 202202,
+        "turnoutPct": 80.94,
+        "winner": {
+          "candidate": "Ram Rao Pawar",
+          "party": "BJP",
+          "votes": 98252,
+          "votePct": 48.59
+        },
+        "runnerUp": {
+          "candidate": "Gaddigari Vittal Reddy",
+          "party": "BRS",
+          "votes": 74253,
+          "votePct": 36.72
+        },
+        "parties": {
+          "BRS": 74253,
+          "INC": 15588,
+          "BJP": 98252,
+          "Others": 14109
+        }
+      }
+    }
+  },
+  "electors2024": {
+    "election": "2024 House of the People final electoral roll (25 April 2024)",
+    "source": "Chief Electoral Officer, Telangana — Electors Summary, HoP-2024 Final Electors",
+    "sourceUrl": "https://ceotelangana.nic.in/epicstatus/Electors%20Summary%20-%20HoP-2024_Final_Electors.pdf",
+    "district": {
+      "pollingStations": 926,
+      "male": 355259,
+      "female": 382107,
+      "thirdGender": 50,
+      "ordinaryElectors": 737416,
+      "serviceElectors": 972,
+      "totalElectors": 738388
+    },
+    "constituencies": {
+      "khanapur-st": {
+        "pollingStations": 309,
+        "male": 109685,
+        "female": 114825,
+        "thirdGender": 13,
+        "ordinaryElectors": 224523,
+        "serviceElectors": 432,
+        "totalElectors": 224955
+      },
+      "nirmal": {
+        "pollingStations": 306,
+        "male": 121991,
+        "female": 136304,
+        "thirdGender": 19,
+        "ordinaryElectors": 258314,
+        "serviceElectors": 249,
+        "totalElectors": 258563
+      },
+      "mudhole": {
+        "pollingStations": 311,
+        "male": 123583,
+        "female": 130978,
+        "thirdGender": 18,
+        "ordinaryElectors": 254579,
+        "serviceElectors": 291,
+        "totalElectors": 254870
+      }
+    }
+  }
+}
