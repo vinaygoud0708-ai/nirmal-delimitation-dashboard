@@ -4,6 +4,8 @@ A client-ready React + TypeScript dashboard for Nirmal District, Telangana, buil
 
 The dashboard anchors the district's **19 mandals** and **3 Assembly Constituencies** — Khanapur (ST), Nirmal, and Mudhole — all under the **Adilabad Parliamentary Constituency**. All demographic figures are the **2011 Census baseline used for 2026 delimitation analysis**, not 2026 population projections.
 
+**Live dashboard:** https://vinaygoud0708-ai.github.io/nirmal-delimitation-dashboard/
+
 ![Dashboard stack](https://img.shields.io/badge/React-19-0b1220) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-0b1220) ![Vite](https://img.shields.io/badge/Vite-6-0b1220) ![MapLibre](https://img.shields.io/badge/MapLibre-GL-0b1220) ![Tailwind](https://img.shields.io/badge/Tailwind-3-0b1220)
 
 ---
@@ -188,7 +190,9 @@ nirmal-delimitation-dashboard/
 
 ## Deployment
 
-`dist/` is a static build using relative asset paths (`base: './'`) and can be served from any static host, including a GitHub Pages subpath:
+The dashboard is deployed to GitHub Pages by `.github/workflows/deploy-pages.yml`. Every push to `main` installs dependencies, rebuilds `dist/`, uploads the artifact, and deploys it.
+
+The production build uses relative asset paths (`base: './'`), so it also works from any static host or a GitHub Pages subpath:
 
 ```bash
 pnpm build
