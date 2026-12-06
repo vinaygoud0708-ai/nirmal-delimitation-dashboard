@@ -18,6 +18,33 @@ export interface Form20Unit {
   election2024: Form20Shares
 }
 
+export type VillageGeometryStatus = 'matched' | 'alias' | 'no-polygon' | 'urban-no-polygon'
+
+export interface Village {
+  id: string
+  name: string
+  oldMandal: string
+  mandalId: string
+  mandalName: string
+  acId: string
+  acName: string
+  pcName: string
+  areaType: string
+  urban: boolean
+  population: number
+  sc: number
+  scMale: number
+  scFemale: number
+  st: number
+  stMale: number
+  stFemale: number
+  scSt: number
+  bbox: [number, number, number, number] | null
+  labelPoint: [number, number] | null
+  polygonIds: string[]
+  geometryStatus: VillageGeometryStatus
+}
+
 export interface UrbanTown {
   mandalCode: number
   town: string
@@ -279,6 +306,7 @@ export interface NirmalData {
   district: District
   constituencies: Constituency[]
   mandals: Mandal[]
+  villages: Village[]
   form20: Form20Unit[]
   urbanTowns: UrbanTown[]
   booths: Booth[]
@@ -300,14 +328,14 @@ export interface FeatureCollection {
   metadata?: Record<string, unknown>
 }
 
-export type LayerKey = 'mandals' | 'acBorders' | 'districtBoundary' | 'labels' | 'forests' | 'rivers'
+export type LayerKey = 'mandals' | 'villages' | 'acBorders' | 'districtBoundary' | 'labels' | 'forests' | 'rivers'
 
 export type LayerVisibility = Record<LayerKey, boolean>
 
 export type BasemapMode = 'light' | 'satellite'
 
 export interface FocusTarget {
-  kind: 'district' | 'ac' | 'mandal'
+  kind: 'district' | 'ac' | 'mandal' | 'village'
   id?: string
   nonce: number
 }

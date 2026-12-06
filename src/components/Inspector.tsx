@@ -1,7 +1,7 @@
 import { ArrowUpRight, Building2, Download, Info, Landmark, Layers3, MapPin, Users, X } from 'lucide-react'
 import type { Aggregate } from '../lib/aggregate'
-import type { Constituency, Mandal } from '../types'
-import { acById, acColors, acShortName, data, partyColors } from '../lib/data'
+import type { Constituency, Mandal, Village } from '../types'
+import { acById, acColors, acShortName, data, mandalById, partyColors } from '../lib/data'
 import { formatNumber, formatPct, pctOf } from '../lib/format'
 import { Badge, InfoNote, PartyBadge, PartyLegend, ProportionBar, SectionLabel, ShareBar, Stat, StatusPill } from './ui'
 import { ProbableConstituency } from './ProbableConstituency'
@@ -10,13 +10,16 @@ export type InspectorScope =
   | { kind: 'district' }
   | { kind: 'ac'; ac: Constituency }
   | { kind: 'selection'; mandals: Mandal[] }
+  | { kind: 'villageSelection'; villages: Village[] }
 
 interface InspectorProps {
   scope: InspectorScope
   aggregate: Aggregate
   onRemoveMandal: (id: string) => void
+  onRemoveVillage: (id: string) => void
   onClearSelection: () => void
   onFocusMandal: (id: string) => void
+  onFocusVillage: (id: string) => void
   onFocusAc: (id: string) => void
   onExportSelection: () => void
   onOpenAudit: () => void
@@ -51,33 +54,52 @@ export function Inspector({
   scope,
   aggregate,
   onRemoveMandal,
+  onRemoveVillage,
   onClearSelection,
   onFocusMandal,
+  onFocusVillage,
   onFocusAc,
   onExportSelection,
   onOpenAudit,
 }: InspectorProps) {
   const isDistrict = scope.kind === 'district'
   const isAc = scope.kind === 'ac'
+  const isVillageSelection = scope.kind === 'villageSelection'
   const selection = scope.kind === 'selection' ? scope.mandals : []
+  const villageSelection = scope.kind === 'villageSelection' ? scope.villages : []
   const singleMandal = selection.length === 1 ? selection[0] : null
-  const ac = isAc ? scope.ac : singleMandal ? acById.get(singleMandal.acId) : null
+  const singleVillage = villageSelection.length === 1 ? villageSelection[0] : null
+  const ac = isAc
+    ? scope.ac
+    : singleMandal
+      ? acById.get(singleMandal.acId)
+      : singleVillage
+        ? acById.get(singleVillage.acId)
+        : null
 
   const title = isDistrict
     ? 'Nirmal District'
     : isAc
       ? scope.ac.name
-      : singleMandal
-        ? singleMandal.name
-        : `${selection.length} mandals selected`
+      : isVillageSelection
+        ? singleVillage
+          ? singleVillage.name
+          : `${villageSelection.length} villages selected`
+        : singleMandal
+          ? singleMandal.name
+          : `${selection.length} mandals selected`
   const eyebrow = isDistrict
     ? 'District overview'
     : isAc
       ? 'Assembly Constituency'
-      : singleMandal
-        ? 'Mandal profile'
-        : 'Multi-mandal sandbox'
-  const scopeBadge = isDistrict ? 'District' : isAc ? 'AC' : singleMandal ? 'Mandal' : 'Combined'
+      : isVillageSelection
+        ? singleVillage
+          ? 'Village profile'
+          : 'Multi-village sandbox'
+        : singleMandal
+          ? 'Mandal profile'
+          : 'Multi-mandal sandbox'
+  const scopeBadge = isDistrict ? 'District' : isAc ? 'AC' : isVillageSelection ? (singleVillage ? 'Village' : 'Villages') : singleMandal ? 'Mandal' : 'Combined'
 
   const townMandal: Record<string, string> = {
     'Nirmal (M)': 'nirmal',
@@ -89,12 +111,25 @@ export function Inspector({
     ? data.urbanTowns
     : isAc
       ? data.urbanTowns.filter((town) => town.assemblyConstituency === scope.ac.name)
-      : data.urbanTowns.filter((town) => selection.some((mandal) => mandal.id === townMandal[town.town]))
+      : isVillageSelection
+        ? []
+        : data.urbanTowns.filter((town) => selection.some((mandal) => mandal.id === townMandal[town.town]))
 
+  const villageMandals = Array.from(
+    new Map(
+      villageSelection
+        .map((village) => [village.mandalId, mandalById.get(village.mandalId)] as const)
+        .filter((entry): entry is readonly [string, Mandal] => Boolean(entry[1])),
+    ).values(),
+  )
+  const form20Mandals = isVillageSelection ? villageMandals : selection
   const form20Units = singleMandal ? singleMandal.form20 : []
   const officialResult = ac?.election2023 ?? null
-  const selectionForm20 = selection.flatMap((mandal) =>
+  const selectionForm20 = form20Mandals.flatMap((mandal) =>
     mandal.form20.map((unit) => ({ mandal, unit })),
+  )
+  const scopeAcIds = Array.from(
+    new Set(isVillageSelection ? villageSelection.map((village) => village.acId) : selection.map((mandal) => mandal.acId)),
   )
 
   return (
@@ -130,6 +165,15 @@ export function Inspector({
                 <ArrowUpRight className="h-3 w-3" />
                 Locate
               </button>
+            ) : singleVillage ? (
+              <button
+                type="button"
+                onClick={() => onFocusVillage(singleVillage.id)}
+                className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-ink-200 px-1.5 py-1 text-[10px] font-semibold text-ink-500 hover:bg-ink-50"
+              >
+                <ArrowUpRight className="h-3 w-3" />
+                Locate
+              </button>
             ) : !isDistrict ? (
               <button
                 type="button"
@@ -159,6 +203,18 @@ export function Inspector({
                 <span className="text-ink-300">·</span>
                 <span>{scope.ac.mandalCount} mandals</span>
               </>
+            ) : isVillageSelection ? (
+              <>
+                <span>{singleVillage ? singleVillage.mandalName : `${new Set(villageSelection.map((village) => village.mandalId)).size} mandals`}</span>
+                <span className="text-ink-300">·</span>
+                <span>
+                  {singleVillage
+                    ? singleVillage.acName
+                    : `${new Set(villageSelection.map((village) => village.acId)).size} ACs`}
+                </span>
+                <span className="text-ink-300">·</span>
+                <span>2011 Census</span>
+              </>
             ) : (
               <>
                 <span>{singleMandal ? singleMandal.acName : 'Multiple constituencies'}</span>
@@ -169,7 +225,27 @@ export function Inspector({
               </>
             )}
           </p>
-          {!isDistrict && !isAc ? (
+          {isVillageSelection ? (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {villageSelection.map((village) => (
+                <span
+                  key={village.id}
+                  className="inline-flex items-center gap-1 rounded-md border border-gold-500/30 bg-gold-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-ink-700"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: acColors[village.acId] }} />
+                  {village.name}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${village.name}`}
+                    onClick={() => onRemoveVillage(village.id)}
+                    className="rounded p-0.5 text-ink-400 hover:bg-white hover:text-rose-600"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : !isDistrict && !isAc ? (
             <div className="mt-2 flex flex-wrap gap-1">
               {selection.map((mandal) => (
                 <span
@@ -193,7 +269,11 @@ export function Inspector({
         </div>
 
         <div className="space-y-4 px-4 py-3">
-          {scope.kind === 'selection' ? <ProbableConstituency mandals={selection} aggregate={aggregate} /> : null}
+          {scope.kind === 'selection' ? (
+            <ProbableConstituency units={selection} aggregate={aggregate} unitNoun="mandal" />
+          ) : scope.kind === 'villageSelection' ? (
+            <ProbableConstituency units={villageSelection} aggregate={aggregate} unitNoun="village" />
+          ) : null}
 
           <div className="grid grid-cols-2 gap-2">
             <Stat label="Population" value={formatNumber(aggregate.population)} sub="2011 Census baseline" />
@@ -201,7 +281,17 @@ export function Inspector({
             <Stat label="SC population" value={formatNumber(aggregate.sc)} sub={formatPct(aggregate.scPct)} />
             <Stat label="ST population" value={formatNumber(aggregate.st)} sub={formatPct(aggregate.stPct)} />
             <Stat label="SC + ST" value={formatNumber(aggregate.scSt)} sub={formatPct(aggregate.scStPct)} />
-            <Stat label="Mandals" value={formatNumber(aggregate.mandalCount)} sub={isDistrict ? '3 Assembly Constituencies' : 'in current scope'} />
+            <Stat
+              label={isVillageSelection ? 'Villages' : 'Mandals'}
+              value={formatNumber(isVillageSelection ? aggregate.villageCount : aggregate.mandalCount)}
+              sub={
+                isVillageSelection
+                  ? `${aggregate.mandalCount} parent mandals`
+                  : isDistrict
+                    ? '3 Assembly Constituencies'
+                    : 'in current scope'
+              }
+            />
           </div>
 
           <div className="space-y-2">
@@ -455,6 +545,12 @@ export function Inspector({
               </div>
             ) : (
               <div className="mt-1.5 space-y-2">
+                {isVillageSelection ? (
+                  <InfoNote tone="blue">
+                    Village selection: Form 20 is published at mandal level only. The rows below are the parent-mandal
+                    shares for the selected villages; no village-level votes are invented.
+                  </InfoNote>
+                ) : null}
                 <InfoNote tone="amber">
                   Each row below is the Form 20 workbook share for that mandal. Shares are shown separately because
                   absolute mandal-level votes are not published; a combined share would be an invalid weighted average.
@@ -489,7 +585,7 @@ export function Inspector({
                 <div className="rounded-lg border border-ink-100 px-2.5 py-2">
                   <p className="text-[9px] font-bold uppercase tracking-wide text-ink-400">Parent AC official totals</p>
                   <div className="mt-1 space-y-1">
-                    {Array.from(new Set(selection.map((mandal) => mandal.acId))).map((acId) => {
+                    {scopeAcIds.map((acId) => {
                       const parent = acById.get(acId)
                       if (!parent) return null
                       return (
@@ -550,7 +646,7 @@ export function Inspector({
                 className="flex w-full items-center justify-center gap-2 rounded-lg border border-ink-200 bg-white px-3 py-2 text-[11px] font-semibold text-ink-700 transition-colors hover:bg-ink-50"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export selected mandals
+                {isVillageSelection ? 'Export selected villages' : 'Export selected mandals'}
               </button>
             ) : (
               <button
@@ -563,7 +659,8 @@ export function Inspector({
               </button>
             )}
             <p className="text-center text-[9.5px] leading-4 text-ink-400">
-              2011 Census baseline for 2026 delimitation analysis. No projections or imputed values.
+              2011 Census baseline for 2026 delimitation analysis. No 2026 projections; modelled and supplemented
+              values are labelled.
             </p>
           </div>
         </div>

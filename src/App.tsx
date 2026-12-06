@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Database, Info, Sparkles, X } from 'lucide-react'
-import type { BasemapMode, DataTabKey, FocusTarget, LayerKey, LayerVisibility, Mandal } from './types'
+import type { BasemapMode, DataTabKey, FocusTarget, LayerKey, LayerVisibility, Mandal, Village } from './types'
 import { data } from './lib/data'
-import { acById, mandalById } from './lib/data'
-import { aggregateConstituency, aggregateDistrict, aggregateMandals } from './lib/aggregate'
+import { acById, mandalById, villageById } from './lib/data'
+import { aggregateConstituency, aggregateDistrict, aggregateMandals, aggregateVillages } from './lib/aggregate'
 import type { InspectorScope } from './components/Inspector'
+import type { SelectionMode } from './components/FilterPanel'
 import { downloadCsv } from './lib/csv'
 import type { CsvColumn } from './lib/csv'
 import { todayStamp } from './lib/format'
@@ -18,6 +19,7 @@ import { Badge } from './components/ui'
 
 const initialLayers: LayerVisibility = {
   mandals: true,
+  villages: true,
   acBorders: true,
   districtBoundary: true,
   labels: true,
@@ -51,8 +53,28 @@ const mandalExportColumns: Array<CsvColumn<Mandal>> = [
   { key: 'population_share_pct', label: 'District population share %', value: (mandal) => mandal.populationSharePct ?? '' },
 ]
 
+const villageExportColumns: Array<CsvColumn<Village>> = [
+  { key: 'village', label: 'Village', value: (village) => village.name },
+  { key: 'mandal', label: 'Mandal', value: (village) => village.mandalName },
+  { key: 'assembly_constituency', label: 'Assembly Constituency', value: (village) => village.acName },
+  { key: 'old_census_mandal', label: 'Old Census mandal', value: (village) => village.oldMandal },
+  { key: 'area_type', label: 'Area type', value: (village) => village.areaType },
+  { key: 'population_2011', label: 'Population 2011', value: (village) => village.population },
+  { key: 'sc', label: 'SC population', value: (village) => village.sc },
+  { key: 'sc_male', label: 'SC male', value: (village) => village.scMale },
+  { key: 'sc_female', label: 'SC female', value: (village) => village.scFemale },
+  { key: 'st', label: 'ST population', value: (village) => village.st },
+  { key: 'st_male', label: 'ST male', value: (village) => village.stMale },
+  { key: 'st_female', label: 'ST female', value: (village) => village.stFemale },
+  { key: 'sc_st', label: 'SC + ST population', value: (village) => village.scSt },
+  { key: 'boundary_status', label: 'Boundary match', value: (village) => village.geometryStatus },
+  { key: 'polygon_count', label: 'Boundary polygons', value: (village) => village.polygonIds.length },
+]
+
 export default function App() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [selectedVillageIds, setSelectedVillageIds] = useState<string[]>([])
+  const [selectionMode, setSelectionMode] = useState<SelectionMode>('mandal')
   const [acFilter, setAcFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [layers, setLayers] = useState<LayerVisibility>(initialLayers)
@@ -65,22 +87,36 @@ export default function App() {
     () => data.mandals.filter((mandal) => selectedIds.includes(mandal.id)),
     [selectedIds],
   )
+  const selectedVillages = useMemo(
+    () => data.villages.filter((village) => selectedVillageIds.includes(village.id)),
+    [selectedVillageIds],
+  )
 
   const acFilterObject = acFilter === 'all' ? null : (acById.get(acFilter) ?? null)
 
-  const scope: InspectorScope = selectedMandals.length
-    ? { kind: 'selection', mandals: selectedMandals }
-    : acFilterObject
-      ? { kind: 'ac', ac: acFilterObject }
-      : { kind: 'district' }
+  const scope: InspectorScope = selectedVillages.length
+    ? { kind: 'villageSelection', villages: selectedVillages }
+    : selectedMandals.length
+      ? { kind: 'selection', mandals: selectedMandals }
+      : acFilterObject
+        ? { kind: 'ac', ac: acFilterObject }
+        : { kind: 'district' }
 
   const aggregate = useMemo(() => {
+    if (selectedVillages.length) return aggregateVillages(selectedVillages)
     if (selectedMandals.length) return aggregateMandals(selectedMandals)
     if (acFilterObject) return aggregateConstituency(acFilterObject)
     return aggregateDistrict(data.district)
-  }, [selectedMandals, acFilterObject])
+  }, [selectedVillages, selectedMandals, acFilterObject])
 
   const kpiScope = useMemo(() => {
+    if (selectedVillages.length) {
+      return {
+        label: `${selectedVillages.length} village${selectedVillages.length === 1 ? '' : 's'} selected`,
+        kind: 'villageSelection' as const,
+        detail: 'Combined sandbox · 2011 Census · Form 20 inherited from parent mandals',
+      }
+    }
     if (selectedMandals.length) {
       return {
         label: `${selectedMandals.length} mandal${selectedMandals.length === 1 ? '' : 's'} selected`,
@@ -100,7 +136,7 @@ export default function App() {
       kind: 'district' as const,
       detail: '19 mandals · 3 Assembly Constituencies · 2011 Census baseline',
     }
-  }, [selectedMandals, acFilterObject])
+  }, [selectedVillages, selectedMandals, acFilterObject])
 
   const filteredMandals = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -111,14 +147,32 @@ export default function App() {
     })
   }, [acFilter, search])
 
+  const filteredVillages = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return data.villages.filter((village) => {
+      if (acFilter !== 'all' && village.acId !== acFilter) return false
+      if (!query) return true
+      return `${village.name} ${village.mandalName} ${village.acName} ${village.oldMandal} ${village.areaType}`
+        .toLowerCase()
+        .includes(query)
+    })
+  }, [acFilter, search])
+
   function applyAcFilter(id: string) {
     setAcFilter(id)
     setSelectedIds([])
+    setSelectedVillageIds([])
     setFocus({
       kind: id === 'all' ? 'district' : 'ac',
       id: id === 'all' ? undefined : id,
       nonce: Date.now(),
     })
+  }
+
+  function changeSelectionMode(mode: SelectionMode) {
+    setSelectionMode(mode)
+    setSelectedIds([])
+    setSelectedVillageIds([])
   }
 
   function toggleMandal(id: string) {
@@ -145,8 +199,32 @@ export default function App() {
     setSelectedIds((current) => Array.from(new Set([...current, ...ids])))
   }
 
+  function toggleVillage(id: string) {
+    const village = villageById.get(id)
+    if (!village || (village.geometryStatus !== 'matched' && village.geometryStatus !== 'alias')) return
+    if (selectedVillageIds.includes(id)) {
+      setSelectedVillageIds((current) => current.filter((value) => value !== id))
+      return
+    }
+    if (acFilter !== 'all' && village.acId !== acFilter) {
+      setAcFilter(village.acId)
+      setSelectedVillageIds([id])
+      return
+    }
+    setSelectedVillageIds((current) => [...current, id])
+  }
+
+  function removeVillage(id: string) {
+    setSelectedVillageIds((current) => current.filter((value) => value !== id))
+  }
+
+  function selectManyVillages(ids: string[]) {
+    setSelectedVillageIds((current) => Array.from(new Set([...current, ...ids])))
+  }
+
   function clearSelection() {
     setSelectedIds([])
+    setSelectedVillageIds([])
   }
 
   function focusMandal(id: string) {
@@ -156,6 +234,15 @@ export default function App() {
       setAcFilter(mandal.acId)
     }
     setFocus({ kind: 'mandal', id, nonce: Date.now() })
+  }
+
+  function focusVillage(id: string) {
+    const village = villageById.get(id)
+    if (!village) return
+    if (acFilter !== 'all' && village.acId !== acFilter) {
+      setAcFilter(village.acId)
+    }
+    setFocus({ kind: 'village', id, nonce: Date.now() })
   }
 
   function focusAc(id: string) {
@@ -174,7 +261,20 @@ export default function App() {
     downloadCsv(`nirmal-${label}-${todayStamp()}.csv`, rows, mandalExportColumns)
   }
 
+  function exportVillageRows(rows: Village[], label: string) {
+    if (!rows.length) return
+    downloadCsv(`nirmal-${label}-${todayStamp()}.csv`, rows, villageExportColumns)
+  }
+
   function handleExportSelection() {
+    if (selectionMode === 'village') {
+      if (selectedVillages.length) {
+        exportVillageRows(selectedVillages, 'selected-villages')
+      } else {
+        exportVillageRows(filteredVillages, 'filtered-villages')
+      }
+      return
+    }
     if (selectedMandals.length) {
       exportMandalRows(selectedMandals, 'selected-mandals')
     } else {
@@ -204,15 +304,23 @@ export default function App() {
             mandals={data.mandals}
             filteredMandals={filteredMandals}
             selectedIds={selectedIds}
+            villages={data.villages}
+            filteredVillages={filteredVillages}
+            selectedVillageIds={selectedVillageIds}
+            selectionMode={selectionMode}
             acFilter={acFilter}
             search={search}
             layers={layers}
             onAcFilter={applyAcFilter}
             onSearch={setSearch}
+            onSelectionMode={changeSelectionMode}
             onToggleMandal={toggleMandal}
+            onToggleVillage={toggleVillage}
             onSelectMany={selectMany}
+            onSelectManyVillages={selectManyVillages}
             onClearSelection={clearSelection}
             onFocusMandal={focusMandal}
+            onFocusVillage={focusVillage}
             onToggleLayer={(key: LayerKey, value: boolean) =>
               setLayers((current) => ({ ...current, [key]: value }))
             }
@@ -225,24 +333,24 @@ export default function App() {
                 <h2 className="text-[12px] font-bold uppercase tracking-[0.12em] text-ink-700">Spatial view</h2>
                 <Badge tone="outline">
                   <Database className="h-3 w-3" />
-                  WGS84 · 19 mandals
+                  WGS84 · 19 mandals · {data.villages.length} villages
                 </Badge>
               </div>
               <div className="flex items-center gap-1.5">
-                {selectedIds.length > 0 ? (
+                {(selectionMode === 'village' ? selectedVillageIds.length : selectedIds.length) > 0 ? (
                   <button
                     type="button"
                     onClick={clearSelection}
                     className="inline-flex items-center gap-1 rounded-md border border-gold-500/30 bg-gold-500/10 px-2 py-1 text-[10px] font-semibold text-[#7c5a12] hover:bg-gold-500/20"
                   >
                     <Sparkles className="h-3 w-3" />
-                    {selectedIds.length} selected
+                    {selectionMode === 'village' ? selectedVillageIds.length : selectedIds.length} selected
                     <X className="h-3 w-3" />
                   </button>
                 ) : (
                   <span className="hidden items-center gap-1 text-[10px] text-ink-400 sm:flex">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Click a mandal to build a sandbox
+                    Click a {selectionMode === 'village' ? 'village' : 'mandal'} to build a sandbox
                   </span>
                 )}
               </div>
@@ -250,12 +358,15 @@ export default function App() {
             <div className="min-h-[480px] flex-1">
               <MapView
                 selectedIds={selectedIds}
+                selectedVillageIds={selectedVillageIds}
+                selectionMode={selectionMode}
                 acFilter={acFilter}
                 layers={layers}
                 basemap={basemap}
                 focus={focus}
                 fullscreen={mapFullscreen}
                 onToggleMandal={toggleMandal}
+                onToggleVillage={toggleVillage}
                 onBasemapChange={setBasemap}
                 onToggleFullscreen={() => setMapFullscreen((current) => !current)}
               />
@@ -266,8 +377,10 @@ export default function App() {
             scope={scope}
             aggregate={aggregate}
             onRemoveMandal={removeMandal}
+            onRemoveVillage={removeVillage}
             onClearSelection={clearSelection}
             onFocusMandal={focusMandal}
+            onFocusVillage={focusVillage}
             onFocusAc={focusAc}
             onExportSelection={handleExportSelection}
             onOpenAudit={openAudit}
@@ -281,8 +394,8 @@ export default function App() {
         <div className="mx-auto flex max-w-[1800px] flex-col gap-1.5 px-4 py-4 text-[10px] leading-4 text-ink-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
             <span className="font-semibold text-ink-600">Sources:</span> Census of India 2011 (Nirmal mandal &amp; village totals),
-            ECI Detailed Results 2023, CEO Telangana HoP-2024 final roll, Telangana district/mandal shapefiles. Basemaps: CARTO
-            and Esri World Imagery — no API keys.
+            ECI Detailed Results 2023, CEO Telangana HoP-2024 final roll, Telangana district/mandal shapefiles, community
+            village polygons from gggodhwani/telangana_boundaries (MIT). Basemaps: CARTO and Esri World Imagery — no API keys.
           </p>
           <p className="shrink-0">
             Generated {new Date(data.meta.generatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}{' '}

@@ -31,18 +31,19 @@ Some Android shared-storage mounts do not allow symlinks, which prevents `node_m
 
 - **KPI strip** — total 2011 population, SC population/%, ST population/%, Form 20 total electors, votes polled/turnout, and urban share. Values scope dynamically to the district, selected AC, or multi-mandal sandbox.
 - **Interactive MapLibre map** — light street basemap plus satellite toggle, no API keys. Mandal fills and 1.5 px `#1e293b` borders, 3 px AC borders, 4 px district boundary, AC labels at default zoom, all 19 mandal labels on zoom, gold selection highlight.
-- **Full-screen map mode** — enter from the map controls or press `Escape` to exit; active selection, filters, basemap, and layer toggles are preserved.
-- **Hover preview** — name, parent constituency, 2011 population, SC %, ST %, urban share.
+- **Full-screen map mode** — enter from the map controls or press `Escape` to exit; active selection, filters, basemap, and layer toggles are preserved. Entering full screen frames all selected mandals or villages, and a **Fit selection** control re-frames them at any time.
+- **Village boundaries and individual village selection** — switch the selection granularity to Village, then click any village polygon or pick it from the searchable list. 426 Census village/town rows are retained; 443 village-area polygons are drawn (417 matched villages, plus forest, project, urban and other unmatched areas). Selected villages are highlighted in gold exactly like mandals.
+- **Hover preview** — mandal or village name, parent constituency/mandal, 2011 population, SC %, ST %, urban share (mandals) or area type (villages).
 - **Click-to-inspect** — right-hand inspector with gender, SC, ST, SC+ST, urban/rural, delimitation context, polling-station coverage, Form 20 summary, and explicit natural-coverage notes.
-- **Searchable mandal checkboxes + map multi-click** — build a combined sandbox and clear it in one action.
+- **Searchable mandal/village checkboxes + map multi-click** — build a combined sandbox and clear it in one action.
 - **Probable-constituency profile** — a live sandbox card with SC, ST, urban, and Muslim rings, a mandal-proportional mosaic, district share, and a representative urban/rural classification. It is explicitly a sandbox, not an official constituency.
 - **Multi-mandal Form 20 detail** — every selected mandal's Form 20 rows and 2023/2024 shares stay visible side by side, with the parent AC official totals shown separately.
 - **Synced filters** — AC filter scopes the map, KPIs, inspector, and both data tables; layer switches hide/show admin layers.
 - **Three data tabs**
   1. **Constituency × mandal crosswalk** — all 24 Form 20 units, including 4 cross-district units and the Narsapur_G overlap, retained and flagged.
   2. **Polling-station explorer** — 307 voter-roll parts, 219,763 electors, searchable and paginated, with no invented booth votes.
-  3. **Reconciliation & audit log** — 19 checks (13 pass / 6 warnings / 0 fail), 9 methodology flags, field availability, source inventory with SHA-256 hashes, and methodology notes.
-- **One-click CSV export** — selected/filtered mandals, Form 20 crosswalk, polling stations, or audit checks. Raw values are exported without Indian digit grouping.
+  3. **Reconciliation & audit log** — 21 checks (14 pass / 7 warnings / 0 fail), 9 methodology flags, field availability, source inventory with SHA-256 hashes, and methodology notes.
+- **One-click CSV export** — selected/filtered mandals or villages, Form 20 crosswalk, polling stations, or audit checks. Raw values are exported without Indian digit grouping.
 
 ---
 
@@ -104,11 +105,12 @@ The script:
 ```
 src/data/
   canonical-mapping.json          # canonical names, aliases, AC hierarchy, flag rules
-  nirmal-data.json                # district, ACs, 19 mandals, 24 Form 20 rows, 307 booths, towns
+  nirmal-data.json                # district, ACs, 19 mandals, 426 villages, 24 Form 20 rows, 307 booths, towns
   reconciliation-report.json      # machine-readable audit report
   geo/mandals.geojson             # 19 WGS84 mandal polygons
   geo/constituencies.geojson      # 3 topology-aware dissolved AC polygons
   geo/district.geojson            # 1 district outer boundary
+  geo/villages.geojson            # 443 simplified village-area polygons
   geo/forests.geojson             # empty + status "not-supplied"
   geo/rivers.geojson              # empty + status "not-supplied"
 ```
@@ -130,6 +132,8 @@ These are deliberately surfaced in the UI and audit log rather than hidden or es
 - **No forest or river vector data.** Only administrative shapefiles were supplied. The forest and river layers ship empty, their switches are disabled, and spatial coverage is marked unavailable rather than fabricated.
 - **2024 workbook column is unlabelled.** The workbook calls the second share block “2024” without specifying Assembly or Parliamentary. The UI keeps the neutral “2024 workbook shares” label.
 - **Muslim population is modelled below district level.** The sheet publishes 13 pre-split Census mandals. District total (99,600) is exact; current-mandal values are allocated in proportion to the 2011 population each current mandal contributes to each legacy unit, then flagged `modelled` in the UI, CSV, and audit log.
+- **Village boundaries are supplemented, not official survey geometry.** `scripts/sources/telangana-village-boundaries-nirmal.geojson.xz` is derived from [gggodhwani/telangana_boundaries](https://github.com/gggodhwani/telangana_boundaries) (MIT), a community-mapped set of Census 2011 village polygons. 413 rows match exactly, 4 match through explicit spelling aliases (`Nandapahad`, `Manjlapur (R)`, `Venkatapur (R)`, `Potapalle (K)`), 6 rural rows have no polygon, and the 3 urban town rows (Bhainsa M, Nirmal M, Thimmapur CT) have no village polygon. Unmatched rows are listed and disabled; no polygon is invented, split or reassigned. Forest/project/urban polygons are drawn as boundaries but are not selectable villages.
+- **Village-level Form 20 and Muslim figures are unavailable.** Both are published at mandal level. Selecting villages shows the parent-mandal Form 20 shares and the parent AC official totals, clearly labelled; Muslim is shown as unavailable for village selections rather than allocated.
 - **Share aggregation is blocked.** Form 20 vote shares are shown per selected mandal and are never combined, because mandal-level vote counts are unavailable; averaging shares would be invalid.
 
 Full detail is in `src/data/reconciliation-report.json` and the **Reconciliation & audit** tab.
@@ -148,6 +152,7 @@ nirmal-delimitation-dashboard/
 ├── public/favicon.svg
 ├── scripts/
 │   ├── build-data.py
+│   ├── sources/telangana-village-boundaries-nirmal.geojson.xz
 │   ├── canonical-mapping.json
 │   └── supplemental-eci.json
 ├── src/

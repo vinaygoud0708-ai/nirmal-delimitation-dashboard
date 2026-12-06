@@ -16,29 +16,49 @@ import {
   mandalBounds,
   mandalsGeo,
   riversGeo,
+  villageById,
+  villagesGeo,
 } from '../lib/data'
 import { clamp, formatNumber, formatPct, pctOf } from '../lib/format'
 
+export type MapSelectionMode = 'mandal' | 'village'
+
 interface MapViewProps {
   selectedIds: string[]
+  selectedVillageIds: string[]
+  selectionMode: MapSelectionMode
   acFilter: string
   layers: LayerVisibility
   basemap: BasemapMode
   focus: FocusTarget | null
   fullscreen: boolean
   onToggleMandal: (id: string) => void
+  onToggleVillage: (id: string) => void
   onBasemapChange: (mode: BasemapMode) => void
   onToggleFullscreen: () => void
 }
 
 interface HoverState {
+  kind: MapSelectionMode
   id: string
   x: number
   y: number
 }
 
+type Bounds = [number, number, number, number]
+
+function unionBounds(boxes: Bounds[]): Bounds {
+  return [
+    Math.min(...boxes.map((box) => box[0])),
+    Math.min(...boxes.map((box) => box[1])),
+    Math.max(...boxes.map((box) => box[2])),
+    Math.max(...boxes.map((box) => box[3])),
+  ]
+}
+
 const LAYER_GROUPS: Record<LayerKey, string[]> = {
   mandals: ['mandals-fill', 'mandals-hover', 'mandals-selected', 'mandals-outline', 'mandals-selected-outline'],
+  villages: ['villages-fill', 'villages-outline', 'villages-selected', 'villages-selected-outline'],
   acBorders: ['ac-borders'],
   districtBoundary: ['district-boundary'],
   labels: [],
@@ -97,12 +117,15 @@ function createLabel(text: string, className: string, color?: string): HTMLDivEl
 
 export function MapView({
   selectedIds,
+  selectedVillageIds,
+  selectionMode,
   acFilter,
   layers,
   basemap,
   focus,
   fullscreen,
   onToggleMandal,
+  onToggleVillage,
   onBasemapChange,
   onToggleFullscreen,
 }: MapViewProps) {
@@ -111,14 +134,19 @@ export function MapView({
   const [ready, setReady] = useState(false)
   const [hovered, setHovered] = useState<HoverState | null>(null)
   const toggleRef = useRef(onToggleMandal)
+  const toggleVillageRef = useRef(onToggleVillage)
+  const modeRef = useRef(selectionMode)
   const layersRef = useRef(layers)
   const applyLabelsRef = useRef<() => void>(() => {})
+  const wasFullscreenRef = useRef(false)
   const markerRef = useRef<{
     ac: Array<{ element: HTMLDivElement; marker: maplibregl.Marker }>
     mandal: Array<{ id: string; element: HTMLDivElement; marker: maplibregl.Marker }>
   }>({ ac: [], mandal: [] })
 
   toggleRef.current = onToggleMandal
+  toggleVillageRef.current = onToggleVillage
+  modeRef.current = selectionMode
   layersRef.current = layers
   const fullscreenToggleRef = useRef(onToggleFullscreen)
   fullscreenToggleRef.current = onToggleFullscreen
@@ -164,6 +192,7 @@ export function MapView({
       if (!mapRef.current) return
 
       map.addSource('mandals', { type: 'geojson', data: mandalsGeo as never, promoteId: 'id' })
+      map.addSource('villages', { type: 'geojson', data: villagesGeo as never, promoteId: 'id' })
       map.addSource('constituencies', { type: 'geojson', data: constituenciesGeo as never })
       map.addSource('district', { type: 'geojson', data: districtGeo as never })
       map.addSource('forests', { type: 'geojson', data: forestsGeo as never })
@@ -225,6 +254,46 @@ export function MapView({
           ],
           'fill-opacity': 0.3,
         },
+      })
+      addLayer({
+        id: 'villages-fill',
+        type: 'fill',
+        source: 'villages',
+        filter: ['==', ['get', 'selectable'], true],
+        paint: {
+          'fill-color': [
+            'match',
+            ['get', 'acId'],
+            'khanapur-st',
+            '#93c5fd',
+            'nirmal',
+            '#5eead4',
+            'mudhole',
+            '#fcd34d',
+            '#cbd5e1',
+          ],
+          'fill-opacity': 0.06,
+        },
+      })
+      addLayer({
+        id: 'villages-outline',
+        type: 'line',
+        source: 'villages',
+        paint: { 'line-color': '#334155', 'line-width': 0.55, 'line-opacity': 0.45 },
+      })
+      addLayer({
+        id: 'villages-selected',
+        type: 'fill',
+        source: 'villages',
+        filter: ['==', ['get', 'villageId'], '__none__'],
+        paint: { 'fill-color': '#d6a93b', 'fill-opacity': 0.5 },
+      })
+      addLayer({
+        id: 'villages-selected-outline',
+        type: 'line',
+        source: 'villages',
+        filter: ['==', ['get', 'villageId'], '__none__'],
+        paint: { 'line-color': '#b45309', 'line-width': 1.8 },
       })
       addLayer({
         id: 'mandals-hover',
@@ -333,13 +402,19 @@ export function MapView({
     })
 
     map.on('mousemove', (event: MapMouseEvent) => {
-      if (!map.getLayer('mandals-fill')) return
-      const features = map.queryRenderedFeatures(event.point, { layers: ['mandals-fill'] })
+      const villageMode = modeRef.current === 'village'
+      const layer = villageMode ? 'villages-fill' : 'mandals-fill'
+      if (!map.getLayer(layer)) return
+      const features = map.queryRenderedFeatures(event.point, { layers: [layer] })
       const feature = features[0]
-      if (feature && feature.properties?.id) {
+      if (feature && feature.properties?.id && (!villageMode || feature.properties.selectable)) {
         map.getCanvas().style.cursor = 'pointer'
-        const id = String(feature.properties.id)
-        setHovered((previous) => (previous?.id === id ? previous : { id, x: event.point.x, y: event.point.y }))
+        const id = String(villageMode ? feature.properties.villageId : feature.properties.id)
+        setHovered((previous) =>
+          previous?.id === id && previous.kind === (villageMode ? 'village' : 'mandal')
+            ? previous
+            : { kind: villageMode ? 'village' : 'mandal', id, x: event.point.x, y: event.point.y },
+        )
       } else {
         map.getCanvas().style.cursor = ''
         setHovered(null)
@@ -353,7 +428,9 @@ export function MapView({
 
     let lastClickAt = 0
     map.on('click', (event: MapMouseEvent) => {
-      if (!map.getLayer('mandals-fill')) return
+      const villageMode = modeRef.current === 'village'
+      const layer = villageMode ? 'villages-fill' : 'mandals-fill'
+      if (!map.getLayer(layer)) return
       const now = Date.now()
       // Ignore the second click of a double-click so a selection is not toggled twice.
       if (now - lastClickAt < 280) {
@@ -361,9 +438,14 @@ export function MapView({
         return
       }
       lastClickAt = now
-      const features = map.queryRenderedFeatures(event.point, { layers: ['mandals-fill'] })
+      const features = map.queryRenderedFeatures(event.point, { layers: [layer] })
       const feature = features[0]
-      if (feature && feature.properties?.id) {
+      if (!feature || !feature.properties) return
+      if (villageMode) {
+        if (feature.properties.selectable && feature.properties.villageId) {
+          toggleVillageRef.current(String(feature.properties.villageId))
+        }
+      } else if (feature.properties.id) {
         toggleRef.current(String(feature.properties.id))
       }
     })
@@ -388,14 +470,20 @@ export function MapView({
       : ['==', ['get', 'id'], '__none__']
     map.setFilter('mandals-selected', selectionFilter as never)
     map.setFilter('mandals-selected-outline', selectionFilter as never)
-    const hoverFilter = hovered
-      ? ['==', ['get', 'id'], hovered.id]
-      : ['==', ['get', 'id'], '__none__']
+    const villageSelectionFilter = selectedVillageIds.length
+      ? ['in', ['get', 'villageId'], ['literal', selectedVillageIds]]
+      : ['==', ['get', 'villageId'], '__none__']
+    map.setFilter('villages-selected', villageSelectionFilter as never)
+    map.setFilter('villages-selected-outline', villageSelectionFilter as never)
+    const hoverFilter =
+      hovered?.kind === 'mandal'
+        ? ['==', ['get', 'id'], hovered.id]
+        : ['==', ['get', 'id'], '__none__']
     map.setFilter('mandals-hover', hoverFilter as never)
     for (const item of markerRef.current.mandal) {
       item.element.classList.toggle('map-label--selected', selectedIds.includes(item.id))
     }
-  }, [selectedIds, hovered, ready])
+  }, [selectedIds, selectedVillageIds, hovered, ready])
 
   // AC scope dimming.
   useEffect(() => {
@@ -453,6 +541,46 @@ export function MapView({
     applyLabelsRef.current()
   }, [layers, ready])
 
+  // Village-mode emphasis and AC scope dimming.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    const baseOpacity = selectionMode === 'village' ? 0.2 : 0.06
+    const opacity =
+      acFilter === 'all'
+        ? baseOpacity
+        : ['case', ['==', ['get', 'acId'], acFilter], baseOpacity, 0.02]
+    map.setPaintProperty('villages-fill', 'fill-opacity', opacity)
+    map.setPaintProperty('villages-outline', 'line-opacity', selectionMode === 'village' ? 0.8 : 0.45)
+    map.setPaintProperty('villages-outline', 'line-width', selectionMode === 'village' ? 0.9 : 0.55)
+  }, [selectionMode, acFilter, ready])
+
+  // Entering full screen frames the current selection.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !ready) return
+    if (fullscreen && !wasFullscreenRef.current) {
+      const boxes: Bounds[] =
+        selectionMode === 'village'
+          ? selectedVillageIds
+              .map((id) => villageById.get(id)?.bbox)
+              .filter((box): box is Bounds => Boolean(box))
+          : selectedIds
+              .map((id) => mandalById.get(id)?.bbox)
+              .filter((box): box is Bounds => Boolean(box))
+      if (boxes.length) {
+        map.fitBounds(unionBounds(boxes), {
+          padding: { top: 80, right: 60, bottom: 70, left: 60 },
+          maxZoom: 13,
+          duration: 700,
+        })
+      }
+    }
+    wasFullscreenRef.current = fullscreen
+    // Selection is read only at the moment full screen is entered.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fullscreen, ready])
+
   // Fit-to target from outside the map.
   useEffect(() => {
     const map = mapRef.current
@@ -460,22 +588,44 @@ export function MapView({
     const bounds =
       focus.kind === 'mandal'
         ? mandalBounds(focus.id ?? '')
-        : focus.kind === 'ac'
-          ? acBounds(focus.id ?? '')
-          : districtBounds
+        : focus.kind === 'village'
+          ? (villageById.get(focus.id ?? '')?.bbox ?? null)
+          : focus.kind === 'ac'
+            ? acBounds(focus.id ?? '')
+            : districtBounds
     if (!bounds) return
     map.fitBounds(bounds, {
       padding: { top: 80, right: 60, bottom: 70, left: 60 },
-      maxZoom: focus.kind === 'mandal' ? 13 : focus.kind === 'ac' ? 11.4 : 10.1,
+      maxZoom: focus.kind === 'village' ? 14 : focus.kind === 'mandal' ? 13 : focus.kind === 'ac' ? 11.4 : 10.1,
       duration: 850,
     })
   }, [focus, ready])
 
-  const hoveredMandal = hovered ? mandalById.get(hovered.id) : undefined
+  const hoveredMandal = hovered?.kind === 'mandal' ? mandalById.get(hovered.id) : undefined
+  const hoveredVillage = hovered?.kind === 'village' ? villageById.get(hovered.id) : undefined
   const width = containerRef.current?.clientWidth ?? 900
   const height = containerRef.current?.clientHeight ?? 600
   const cardLeft = hovered ? clamp(hovered.x + 16, 8, Math.max(8, width - 282)) : 0
   const cardTop = hovered ? clamp(hovered.y + 16, 8, Math.max(8, height - 196)) : 0
+
+  function fitSelection() {
+    const map = mapRef.current
+    if (!map) return
+    const boxes: Bounds[] =
+      selectionMode === 'village'
+        ? selectedVillageIds
+            .map((id) => villageById.get(id)?.bbox)
+            .filter((box): box is Bounds => Boolean(box))
+        : selectedIds
+            .map((id) => mandalById.get(id)?.bbox)
+            .filter((box): box is Bounds => Boolean(box))
+    if (!boxes.length) return
+    map.fitBounds(unionBounds(boxes), {
+      padding: { top: 80, right: 60, bottom: 70, left: 60 },
+      maxZoom: 13,
+      duration: 700,
+    })
+  }
 
   return (
     <div
@@ -496,16 +646,18 @@ export function MapView({
       <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-start gap-2">
         <div className="rounded-xl border border-white/70 bg-white/90 px-3 py-2 shadow-card backdrop-blur">
           <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink-400">
-            {acFilter === 'all' ? 'District view' : 'AC view'}
+            {selectionMode === 'village' ? 'Village view' : acFilter === 'all' ? 'District view' : 'AC view'}
           </p>
           <p className="mt-0.5 flex items-center gap-1.5 font-display text-[13px] font-extrabold leading-4 text-ink-900">
             {acFilter === 'all' ? 'Nirmal' : acShortName(acFilter)}
             <span className="rounded bg-ink-100 px-1.5 py-0.5 text-[9px] font-bold text-ink-500">TS</span>
           </p>
           <p className="mt-0.5 text-[9.5px] text-ink-400">
-            {acFilter === 'all'
-              ? '19 mandals · 3 ACs · Adilabad PC'
-              : `${data.constituencies.find((ac) => ac.id === acFilter)?.mandalCount ?? 0} mandals · Adilabad PC`}
+            {selectionMode === 'village'
+              ? `${data.villages.length} villages · ${acFilter === 'all' ? '3 ACs' : `${acShortName(acFilter)} AC`} · Adilabad PC`
+              : acFilter === 'all'
+                ? '19 mandals · 3 ACs · Adilabad PC'
+                : `${data.constituencies.find((ac) => ac.id === acFilter)?.mandalCount ?? 0} mandals · Adilabad PC`}
           </p>
         </div>
       </div>
@@ -559,6 +711,16 @@ export function MapView({
           <Crosshair className="h-3.5 w-3.5" />
           Fit district
         </button>
+        {selectedIds.length > 0 || selectedVillageIds.length > 0 ? (
+          <button
+            type="button"
+            onClick={fitSelection}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-gold-500/40 bg-gold-500/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#7c5a12] shadow-card backdrop-blur transition-colors hover:bg-gold-500/20"
+          >
+            <Crosshair className="h-3.5 w-3.5" />
+            Fit selection ({selectionMode === 'village' ? selectedVillageIds.length : selectedIds.length})
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onToggleFullscreen}
@@ -592,6 +754,10 @@ export function MapView({
             Selected mandal
           </div>
           <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-sm border border-slate-500 bg-slate-100" />
+            Village boundary
+          </div>
+          <div className="flex items-center gap-1.5">
             <span className="h-0 w-3 border-t border-dashed border-[#15803d]" />
             Forest <span className="ml-auto text-[8.5px] font-bold uppercase text-rose-500">Not supplied</span>
           </div>
@@ -603,7 +769,7 @@ export function MapView({
       </div>
 
       <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 rounded-full border border-white/70 bg-white/85 px-3 py-1 text-[9.5px] font-medium text-ink-500 shadow-sm backdrop-blur sm:block">
-        Hover to inspect · Click a mandal to add or remove it from the sandbox
+        Hover to inspect · Click a {selectionMode === 'village' ? 'village' : 'mandal'} to add or remove it from the sandbox
       </div>
 
       {!ready ? (
@@ -655,6 +821,51 @@ export function MapView({
             </div>
             <p className="mt-2 border-t border-ink-100 pt-1.5 text-[9.5px] text-ink-400">
               Click to {selectedIds.includes(hoveredMandal.id) ? 'remove from' : 'add to'} selection · 2011 Census
+            </p>
+          </div>
+        </div>
+      ) : hoveredVillage ? (
+        <div
+          className="pointer-events-none absolute z-20 w-[266px] overflow-hidden rounded-xl border border-ink-200/80 bg-white/95 shadow-lift backdrop-blur"
+          style={{ left: cardLeft, top: cardTop }}
+        >
+          <div className="h-0.5 w-full" style={{ backgroundColor: acColors[hoveredVillage.acId] }} />
+          <div className="p-3">
+            <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-ink-400">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: acColors[hoveredVillage.acId] }} />
+              Village · {hoveredVillage.mandalName} mandal
+            </p>
+            <p className="mt-0.5 font-display text-[15px] font-extrabold leading-5 text-ink-900">
+              {hoveredVillage.name}
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10.5px]">
+              <div>
+                <p className="text-[9px] uppercase tracking-wide text-ink-400">Population</p>
+                <p className="font-semibold tabular-nums text-ink-800">{formatNumber(hoveredVillage.population)}</p>
+              </div>
+              <div>
+                <p className="text-[9px] uppercase tracking-wide text-ink-400">Area type</p>
+                <p className="font-semibold text-ink-800">{hoveredVillage.areaType}</p>
+              </div>
+              <div>
+                <p className="text-[9px] uppercase tracking-wide text-ink-400">SC</p>
+                <p className="font-semibold tabular-nums text-ink-800">
+                  {formatPct(pctOf(hoveredVillage.sc, hoveredVillage.population))}{' '}
+                  <span className="font-normal text-ink-400">({formatNumber(hoveredVillage.sc)})</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-[9px] uppercase tracking-wide text-ink-400">ST</p>
+                <p className="font-semibold tabular-nums text-ink-800">
+                  {formatPct(pctOf(hoveredVillage.st, hoveredVillage.population))}{' '}
+                  <span className="font-normal text-ink-400">({formatNumber(hoveredVillage.st)})</span>
+                </p>
+              </div>
+            </div>
+            <p className="mt-2 border-t border-ink-100 pt-1.5 text-[9.5px] text-ink-400">
+              {hoveredVillage.acName} AC · Click to{' '}
+              {selectedVillageIds.includes(hoveredVillage.id) ? 'remove from' : 'add to'} selection · Form 20 stays at
+              mandal level
             </p>
           </div>
         </div>

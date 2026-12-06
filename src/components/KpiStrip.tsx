@@ -5,12 +5,13 @@ import { MetricCard } from './ui'
 
 export interface KpiScope {
   label: string
-  kind: 'district' | 'ac' | 'selection'
+  kind: 'district' | 'ac' | 'selection' | 'villageSelection'
   detail: string
 }
 
 export function KpiStrip({ scope, aggregate }: { scope: KpiScope; aggregate: Aggregate }) {
   const electorUnavailable = aggregate.electors === null
+  const unavailableLevel = aggregate.villageCount > 0 ? 'village' : 'mandal'
   return (
     <section aria-label="Key baseline indicators" className="mx-auto w-full max-w-[1800px] px-4 pt-4 sm:px-6">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
@@ -30,7 +31,14 @@ export function KpiStrip({ scope, aggregate }: { scope: KpiScope; aggregate: Agg
         <MetricCard
           label="Total Population"
           value={formatNumber(aggregate.population)}
-          sub={<>2011 Census baseline · {formatNumber(aggregate.mandalCount)} mandals</>}
+          sub={
+            <>
+              2011 Census baseline ·{' '}
+              {aggregate.villageCount > 0
+                ? `${formatNumber(aggregate.villageCount)} villages`
+                : `${formatNumber(aggregate.mandalCount)} mandals`}
+            </>
+          }
           icon={<Users className="h-4 w-4" />}
           accent="slate"
         />
@@ -61,7 +69,7 @@ export function KpiStrip({ scope, aggregate }: { scope: KpiScope; aggregate: Agg
           value={electorUnavailable ? '—' : formatNumber(aggregate.electors)}
           sub={
             electorUnavailable
-              ? 'Not published at mandal level'
+              ? `Not published at ${unavailableLevel} level`
               : '2023 Assembly · official ECI total'
           }
           icon={<Vote className="h-4 w-4" />}
@@ -73,7 +81,7 @@ export function KpiStrip({ scope, aggregate }: { scope: KpiScope; aggregate: Agg
           value={aggregate.votesPolled === null ? '—' : formatNumber(aggregate.votesPolled)}
           sub={
             aggregate.votesPolled === null ? (
-              'Not published at mandal level'
+              `Not published at ${unavailableLevel} level`
             ) : (
               <>
                 <span className="font-semibold text-ink-500">{formatPct(aggregate.turnoutPct)}</span> turnout · 2023

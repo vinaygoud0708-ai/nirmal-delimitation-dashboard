@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T07:33:42.142508+00:00",
+  "generatedAt": "2026-12-06T08:25:03.320401+00:00",
   "project": "Nirmal District Delimitation & Electoral Baseline Dashboard",
   "district": "Nirmal, Telangana",
   "baseline": "2011 Census used for 2026 delimitation analysis (not a 2026 projection)",
@@ -242,6 +242,70 @@
       "usedFor": "Nirmal district outer boundary"
     },
     {
+      "name": "telangana-village-boundaries-nirmal.geojson.xz",
+      "type": "GeoJSON (xz-compressed)",
+      "exists": true,
+      "source": "gggodhwani/telangana_boundaries (MIT)",
+      "license": "MIT",
+      "usedFor": "Census village polygons for optional village-level selection",
+      "sourceFile": "telangana-village-boundaries-nirmal.geojson.xz",
+      "polygons": 443,
+      "polygonKinds": {
+        "village": 417,
+        "project": 5,
+        "urban": 4,
+        "other": 2,
+        "forest": 15
+      },
+      "villageRows": 426,
+      "matchedExact": 413,
+      "matchedAlias": 4,
+      "urbanNoPolygon": 3,
+      "noPolygon": 6,
+      "noPolygonVillages": [
+        "Mudhole / Sawargaon",
+        "Kaddam (Peddur) / Singapur",
+        "Lokeswaram / Raipur (K)",
+        "Lokeswaram / Savargaon",
+        "Mudhole / Pipri",
+        "Nirmal / Bopparam"
+      ],
+      "urbanNoPolygonVillages": [
+        "Bhainsa (M)",
+        "Thimmapur (CT)",
+        "Nirmal (M)"
+      ],
+      "unmatchedPolygonNames": [
+        "KADDAM (PEDDUR) / KADAM PROJECT",
+        "NIRMAL / NIRMAL (URBAN)",
+        "DILAWARPUR / SRIRAMSAGAR PROJECT",
+        "LOKESWARAM / SRIRAMSAGAR PROJECT",
+        "NIRMAL / SIDDAPUR (URBAN)",
+        "KHANAPUR / Thimmapur",
+        "MUDHOLE / SRIRAMSAGAR PROJECT",
+        "BHAINSA / BHAINSA",
+        "NIRMAL / VISHWANATHPET (URBAN)",
+        "NIRMAL / GAJULAPET (URBAN)",
+        "NIRMAL / SRIRAMSAGAR PROJECT",
+        "SARANGAPUR / FOREST",
+        "KADDAM (PEDDUR) / FOREST",
+        "KUNTALA / FOREST",
+        "MAMDA / FOREST",
+        "NIRMAL / FOREST",
+        "KUBEER / FOREST",
+        "KHANAPUR / FOREST",
+        "KUBEER / FOREST",
+        "KHANAPUR / FOREST",
+        "KUNTALA / FOREST",
+        "SARANGAPUR / FOREST",
+        "DILAWARPUR / FOREST",
+        "DILAWARPUR / FOREST",
+        "KADDAM (PEDDUR) / FOREST",
+        "KHANAPUR / FOREST"
+      ],
+      "simplified": true
+    },
+    {
       "name": "Maps Images",
       "type": "PNG reference images",
       "usedFor": "Visual reference only",
@@ -332,6 +396,9 @@
     "pollingStationElectors": 219763,
     "boothCoveredMandals": 8,
     "urbanTownsNirmal": 3,
+    "villageRows": 426,
+    "villageBoundaryPolygons": 443,
+    "villageBoundaryMatched": 417,
     "districtBbox": [
       77.7617345,
       18.8452245,
@@ -402,6 +469,24 @@
       "difference": 0,
       "status": "pass",
       "note": "District total is exact (99,600). Current-mandal values are modelled from 13 legacy units; see muslimAllocation."
+    },
+    {
+      "id": "village_population",
+      "label": "Village rows population sum",
+      "expected": 709418,
+      "actual": 709418,
+      "difference": 0,
+      "status": "pass",
+      "note": "426 Nirmal village/town rows sum to the verified 709,418 baseline."
+    },
+    {
+      "id": "village_boundary_coverage",
+      "label": "Census village rows matched to village polygons",
+      "expected": 426,
+      "actual": 417,
+      "difference": -9,
+      "status": "warn",
+      "note": "413 exact + 4 spelling-alias matches; 6 rural rows have no polygon; 3 urban rows are town records without village polygons. No geometry is invented for unmatched rows."
     },
     {
       "id": "gis_mandals",
@@ -595,6 +680,18 @@
       "scope": "AC / mandal",
       "status": "modelled",
       "source": "Allocated from 13 pre-split Census mandals by 2011 population share; district total is exact"
+    },
+    {
+      "field": "Village boundaries",
+      "scope": "Village",
+      "status": "supplemented",
+      "source": "gggodhwani/telangana_boundaries (MIT), Census 2011 village polygons. 413 exact + 4 alias matches; 6 rural rows and 3 urban town rows have no polygon."
+    },
+    {
+      "field": "Village-level Form 20 votes / Muslim population",
+      "scope": "Village",
+      "status": "unavailable",
+      "source": "Form 20 and Muslim Data are published at mandal level; the village view shows parent-mandal values only"
     },
     {
       "field": "Total male / female",

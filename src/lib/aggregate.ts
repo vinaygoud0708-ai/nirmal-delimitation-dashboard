@@ -1,4 +1,4 @@
-import type { Constituency, District, Mandal } from '../types'
+import type { Constituency, District, Mandal, Village } from '../types'
 import { pctOf } from './format'
 
 export interface Aggregate {
@@ -28,6 +28,7 @@ export interface Aggregate {
   boothCount: number
   boothCoveredMandals: number
   mandalCount: number
+  villageCount: number
 }
 
 function finished(
@@ -71,6 +72,35 @@ export function aggregateMandals(mandals: Mandal[]): Aggregate {
     boothCount: sum((mandal) => mandal.boothCount),
     boothCoveredMandals: withBooths.length,
     mandalCount: mandals.length,
+    villageCount: 0,
+  })
+}
+
+export function aggregateVillages(villages: Village[]): Aggregate {
+  const sum = (pick: (village: Village) => number): number =>
+    villages.reduce((total, village) => total + pick(village), 0)
+  return finished({
+    population: sum((village) => village.population),
+    sc: sum((village) => village.sc),
+    st: sum((village) => village.st),
+    scSt: sum((village) => village.scSt),
+    scMale: sum((village) => village.scMale),
+    scFemale: sum((village) => village.scFemale),
+    stMale: sum((village) => village.stMale),
+    stFemale: sum((village) => village.stFemale),
+    male: null,
+    female: null,
+    urban: villages.filter((village) => village.urban).reduce((total, village) => total + village.population, 0),
+    rural: villages.filter((village) => !village.urban).reduce((total, village) => total + village.population, 0),
+    muslim: null,
+    electors: null,
+    votesPolled: null,
+    turnoutPct: null,
+    boothElectors: null,
+    boothCount: 0,
+    boothCoveredMandals: 0,
+    mandalCount: new Set(villages.map((village) => village.mandalId)).size,
+    villageCount: villages.length,
   })
 }
 
@@ -96,6 +126,7 @@ export function aggregateConstituency(constituency: Constituency): Aggregate {
     boothCount: constituency.boothCount,
     boothCoveredMandals: constituency.boothMandalsCovered,
     mandalCount: constituency.mandalCount,
+    villageCount: 0,
   })
 }
 
@@ -121,5 +152,6 @@ export function aggregateDistrict(district: District): Aggregate {
     boothCount: district.boothCount,
     boothCoveredMandals: district.boothCoverageMandals,
     mandalCount: district.mandalCount,
+    villageCount: 0,
   })
 }

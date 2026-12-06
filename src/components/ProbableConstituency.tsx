@@ -1,13 +1,20 @@
 import { Compass, Info } from 'lucide-react'
 import type { Aggregate } from '../lib/aggregate'
-import type { Mandal } from '../types'
 import { acColors, data } from '../lib/data'
 import { formatNumber, formatPct } from '../lib/format'
 import { Badge, SectionLabel } from './ui'
 
+export interface ProbableUnit {
+  id: string
+  name: string
+  acId: string
+  population: number
+}
+
 interface ProbableConstituencyProps {
-  mandals: Mandal[]
+  units: ProbableUnit[]
   aggregate: Aggregate
+  unitNoun: 'mandal' | 'village'
 }
 
 function ShareRing({
@@ -17,7 +24,7 @@ function ShareRing({
   color,
 }: {
   label: string
-  value: number
+  value: number | null
   pct: number | null
   color: string
 }) {
@@ -46,20 +53,23 @@ function ShareRing({
         </span>
       </div>
       <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink-400">{label}</span>
-      <span className="text-[9px] tabular-nums text-ink-400">{formatNumber(value)}</span>
+      <span className="text-[9px] tabular-nums text-ink-400">
+        {value === null ? 'n/a' : formatNumber(value)}
+      </span>
     </div>
   )
 }
 
-export function ProbableConstituency({ mandals, aggregate }: ProbableConstituencyProps) {
-  if (!mandals.length) return null
+export function ProbableConstituency({ units, aggregate, unitNoun }: ProbableConstituencyProps) {
+  if (!units.length) return null
 
-  const acNames = Array.from(new Set(mandals.map((mandal) => mandal.acName)))
-  const largest = [...mandals].sort((a, b) => b.population - a.population)[0]
+  const acIds = Array.from(new Set(units.map((unit) => unit.acId)))
+  const largest = [...units].sort((a, b) => b.population - a.population)[0]
   const urbanPct = aggregate.urbanPct ?? 0
   const character =
     urbanPct >= 55 ? 'Urban-majority' : urbanPct >= 25 ? 'Mixed urban–rural' : 'Rural-majority'
-  const reserved = mandals.some((mandal) => mandal.acName.includes('(ST)')) ? 'ST-reserved AC linkage' : 'General AC linkage'
+  const reserved = acIds.includes('khanapur-st') ? 'ST-reserved AC linkage' : 'General AC linkage'
+  const nounPlural = unitNoun === 'mandal' ? 'mandals' : 'villages'
 
   return (
     <div className="overflow-hidden rounded-xl border border-ink-200/80 shadow-card">
@@ -72,11 +82,10 @@ export function ProbableConstituency({ mandals, aggregate }: ProbableConstituenc
             </p>
             <p className="mt-0.5 truncate font-display text-[15px] font-extrabold leading-5 tracking-tight">
               {largest.name}
-              {mandals.length > 1 ? ` + ${mandals.length - 1} mandal${mandals.length === 2 ? '' : 's'}` : ''}
+              {units.length > 1 ? ` + ${units.length - 1} ${unitNoun}${units.length === 2 ? '' : 's'}` : ''}
             </p>
             <p className="mt-0.5 text-[9.5px] text-white/60">
-              {character} · {mandals.length} mandal{mandals.length === 1 ? '' : 's'} ·{' '}
-              {acNames.length} AC{acNames.length === 1 ? '' : 's'}
+              {character} · {units.length} {nounPlural} · {acIds.length} AC{acIds.length === 1 ? '' : 's'}
             </p>
           </div>
           <Badge tone="gold" className="shrink-0">
@@ -85,26 +94,26 @@ export function ProbableConstituency({ mandals, aggregate }: ProbableConstituenc
         </div>
 
         <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-white/15">
-          {mandals.map((mandal) => {
-            const width = (mandal.population / aggregate.population) * 100
+          {units.map((unit) => {
+            const width = aggregate.population ? (unit.population / aggregate.population) * 100 : 0
             return (
               <div
-                key={mandal.id}
-                title={`${mandal.name}: ${formatNumber(mandal.population)}`}
-                style={{ width: `${width}%`, backgroundColor: acColors[mandal.acId] }}
+                key={unit.id}
+                title={`${unit.name}: ${formatNumber(unit.population)}`}
+                style={{ width: `${width}%`, backgroundColor: acColors[unit.acId] }}
                 className="h-full border-r border-ink-900/30 last:border-r-0"
               />
             )
           })}
         </div>
         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
-          {mandals.slice(0, 6).map((mandal) => (
-            <span key={mandal.id} className="inline-flex items-center gap-1 text-[8.5px] text-white/60">
-              <span className="h-1 w-1 rounded-full" style={{ backgroundColor: acColors[mandal.acId] }} />
-              {mandal.name}
+          {units.slice(0, 6).map((unit) => (
+            <span key={unit.id} className="inline-flex items-center gap-1 text-[8.5px] text-white/60">
+              <span className="h-1 w-1 rounded-full" style={{ backgroundColor: acColors[unit.acId] }} />
+              {unit.name}
             </span>
           ))}
-          {mandals.length > 6 ? <span className="text-[8.5px] text-white/50">+{mandals.length - 6} more</span> : null}
+          {units.length > 6 ? <span className="text-[8.5px] text-white/50">+{units.length - 6} more</span> : null}
         </div>
       </div>
 
@@ -112,7 +121,7 @@ export function ProbableConstituency({ mandals, aggregate }: ProbableConstituenc
         <ShareRing label="SC" value={aggregate.sc} pct={aggregate.scPct} color="#2563eb" />
         <ShareRing label="ST" value={aggregate.st} pct={aggregate.stPct} color="#0f766e" />
         <ShareRing label="Urban" value={aggregate.urban} pct={aggregate.urbanPct} color="#d97706" />
-        <ShareRing label="Muslim" value={aggregate.muslim ?? 0} pct={aggregate.muslimPct} color="#be123c" />
+        <ShareRing label="Muslim" value={aggregate.muslim} pct={aggregate.muslimPct} color="#be123c" />
       </div>
 
       <div className="border-t border-ink-100 px-3 py-2">
@@ -122,14 +131,16 @@ export function ProbableConstituency({ mandals, aggregate }: ProbableConstituenc
         </div>
         <p className="mt-1 text-[10px] leading-4 text-ink-500">
           {formatNumber(aggregate.population)} people ·{' '}
-          {formatPct((aggregate.population / data.district.population) * 100, 1)} of Nirmal
-          district. {formatPct(aggregate.urbanPct, 1)} urban, {formatPct(aggregate.scPct, 1)} SC,{' '}
+          {formatPct((aggregate.population / data.district.population) * 100, 1)} of Nirmal district.{' '}
+          {formatPct(aggregate.urbanPct, 1)} urban, {formatPct(aggregate.scPct, 1)} SC,{' '}
           {formatPct(aggregate.stPct, 1)} ST, {formatPct(aggregate.muslimPct, 1)} Muslim.
         </p>
         <p className="mt-1 flex items-start gap-1 text-[9px] leading-3.5 text-ink-400">
           <Info className="mt-0.5 h-2.5 w-2.5 shrink-0" />
-          Probable profile only — 2011 Census baseline, not a 2026 projection or an official constituency. Muslim
-          values are modelled from 13 pre-split Census mandals; district total is exact.
+          Probable profile only — 2011 Census baseline, not a 2026 projection or an official constituency.{' '}
+          {unitNoun === 'village'
+            ? 'Muslim values are modelled at mandal level and unavailable for individual villages; district total is exact.'
+            : 'Muslim values are modelled from pre-split Census mandals; district total is exact.'}
         </p>
       </div>
     </div>

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import lzma
 import math
 import os
 import re
@@ -71,6 +72,7 @@ DISTRICT_SHP = (
 
 MAPPING_FILE = PROJECT_DIR / "scripts" / "canonical-mapping.json"
 SUPPLEMENTAL_FILE = PROJECT_DIR / "scripts" / "supplemental-eci.json"
+VILLAGE_GEO_SOURCE = PROJECT_DIR / "scripts" / "sources" / "telangana-village-boundaries-nirmal.geojson.xz"
 
 
 def log(message: str) -> None:
@@ -227,11 +229,14 @@ def parse_village_rows(
 ) -> tuple[
     dict[str, dict[str, Any]],
     dict[str, dict[str, int]],
+    list[dict[str, Any]],
     dict[str, Any],
 ]:
     workbook = read_workbook(CENSUS_FILE)
     ws = workbook["Villege Wise data"]
     legacy_crosswalk: dict[str, Counter] = defaultdict(Counter)
+    village_rows: list[dict[str, Any]] = []
+    seen_ids: Counter[str] = Counter()
     aggregate: dict[str, dict[str, Any]] = defaultdict(
         lambda: {
             "population": 0,
@@ -274,6 +279,33 @@ def parse_village_rows(
         legacy_mandal = clean_text(row[2])
         if legacy_mandal:
             legacy_crosswalk[legacy_mandal][mandal_id] += population
+        village_name = clean_text(row[7])
+        village_id_base = f"v-{norm(legacy_mandal)}-{norm(village_name)}"
+        seen_ids[village_id_base] += 1
+        village_id = (
+            village_id_base
+            if seen_ids[village_id_base] == 1
+            else f"{village_id_base}-{seen_ids[village_id_base]}"
+        )
+        village_rows.append(
+            {
+                "id": village_id,
+                "name": village_name,
+                "oldMandal": legacy_mandal,
+                "mandalId": mandal_id,
+                "acId": ac_id,
+                "areaType": area_type,
+                "urban": area_type == "Urban",
+                "population": population,
+                "sc": as_int(row[10]),
+                "scMale": as_int(row[11]),
+                "scFemale": as_int(row[12]),
+                "st": as_int(row[13]),
+                "stMale": as_int(row[14]),
+                "stFemale": as_int(row[15]),
+                "scSt": as_int(row[18]),
+            }
+        )
         bucket = aggregate[mandal_id]
         bucket["population"] += population
         bucket["sc"] += as_int(row[10])
@@ -304,6 +336,7 @@ def parse_village_rows(
     return (
         {key: dict(value) for key, value in aggregate.items()},
         {key: dict(value) for key, value in legacy_crosswalk.items()},
+        village_rows,
         {
             "rowsReadAllDistricts": all_rows,
             "rowsReadNirmal": nirmal_rows,
@@ -451,6 +484,190 @@ def parse_muslim_data(
         ),
         "legacyUnits": details,
     }
+
+
+def parse_village_boundaries(
+    villages: list[dict[str, Any]],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Attach Census village rows to the supplied village polygons.
+
+    Source: gggodhwani/telangana_boundaries (MIT), a community-mapped set of
+    Census 2011 village polygons. Matching is by old Census mandal + village
+    name after ASCII normalisation. Four explicit spelling aliases are applied
+    and reported. Anything that does not match stays unmatched: no polygon is
+    invented, split or reassigned.
+    """
+    if not VILLAGE_GEO_SOURCE.exists():
+        raise FileNotFoundError(f"Village boundary source not found: {VILLAGE_GEO_SOURCE}")
+    with lzma.open(VILLAGE_GEO_SOURCE, "rt", encoding="utf-8") as handle:
+        source = json.load(handle)
+
+    aliases = {
+        ("kubeer", "nandpahad"): "nandapahad",
+        ("nirmal", "manjlapurrural"): "manjlapurr",
+        ("nirmal", "venkatapurrural"): "venkatapurr",
+        ("laxmanchanda", "pottapallyk"): "potapallek",
+    }
+    index = {(norm(village["oldMandal"]), norm(village["name"])): village for village in villages}
+    polygons_by_village: dict[str, list[int]] = defaultdict(list)
+    features: list[dict[str, Any]] = []
+    kinds: Counter[str] = Counter()
+
+    for position, feature in enumerate(source["features"], start=1):
+        props = feature.get("properties", {})
+        old_mandal = clean_text(props.get("oldMandal"))
+        name = clean_text(props.get("village"))
+        key = (norm(old_mandal), norm(name))
+        village = index.get(key)
+        match_type = "exact" if village else None
+        if village is None:
+            alias_target = aliases.get(key)
+            if alias_target:
+                village = index.get((norm(old_mandal), alias_target))
+                match_type = "alias" if village else None
+        if village:
+            kind = "village"
+        elif norm(name) == "forest":
+            kind = "forest"
+        elif "project" in norm(name):
+            kind = "project"
+        elif "urban" in norm(name):
+            kind = "urban"
+        else:
+            kind = "other"
+        kinds[kind] += 1
+        geometry = feature["geometry"]
+        enforce_winding(geometry)
+        polygon_id = f"vb-{position:04d}"
+        if village:
+            polygons_by_village[village["id"]].append(position)
+        features.append(
+            {
+                "type": "Feature",
+                "properties": {
+                    "id": polygon_id,
+                    "name": name,
+                    "oldMandal": old_mandal,
+                    "kind": kind,
+                    "matchType": match_type,
+                    "villageId": village["id"] if village else None,
+                    "mandalId": village["mandalId"] if village else None,
+                    "acId": village["acId"] if village else None,
+                    "selectable": bool(village),
+                },
+                "geometry": geometry,
+            }
+        )
+
+    polygon_by_position = {position: feature for position, feature in enumerate(features, start=1)}
+    counts = Counter()
+    for village in villages:
+        positions = polygons_by_village.get(village["id"], [])
+        village["polygonIds"] = [polygon_by_position[position]["properties"]["id"] for position in positions]
+        if positions:
+            boxes = [geometry_bbox(polygon_by_position[position]["geometry"]) for position in positions]
+            village["bbox"] = [
+                min(box[0] for box in boxes),
+                min(box[1] for box in boxes),
+                max(box[2] for box in boxes),
+                max(box[3] for box in boxes),
+            ]
+            def polygon_area(geometry: dict[str, Any]) -> float:
+                if geometry["type"] == "Polygon":
+                    return abs(ring_signed_area(geometry["coordinates"][0]))
+                return sum(abs(ring_signed_area(polygon[0])) for polygon in geometry["coordinates"])
+
+            largest = max(
+                positions,
+                key=lambda position: polygon_area(polygon_by_position[position]["geometry"]),
+            )
+            village["labelPoint"] = label_point(polygon_by_position[largest]["geometry"])
+            village["geometryStatus"] = (
+                "alias"
+                if any(
+                    polygon_by_position[position]["properties"]["matchType"] == "alias"
+                    for position in positions
+                )
+                else "matched"
+            )
+            counts[village["geometryStatus"]] += 1
+        elif village["urban"]:
+            village["bbox"] = None
+            village["labelPoint"] = None
+            village["geometryStatus"] = "urban-no-polygon"
+            counts["urbanNoPolygon"] += 1
+        else:
+            village["bbox"] = None
+            village["labelPoint"] = None
+            village["geometryStatus"] = "no-polygon"
+            counts["noPolygon"] += 1
+
+    payload = {
+        "type": "FeatureCollection",
+        "metadata": {
+            "source": "https://github.com/gggodhwani/telangana_boundaries",
+            "license": "MIT",
+            "note": (
+                "Community-mapped Census 2011 village polygons filtered to the 13 pre-split "
+                "Census mandals that make up Nirmal district. Not survey boundaries. "
+                "Polygons are simplified for display; unmatched features are retained and labelled."
+            ),
+        },
+        "features": features,
+    }
+    GEO_DIR.mkdir(parents=True, exist_ok=True)
+    raw_path = CACHE_DIR / "villages-enriched.geojson"
+    output_path = GEO_DIR / "villages.geojson"
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    write_json(raw_path, payload, pretty=False)
+    mapshaper = find_mapshaper()
+    simplified = False
+    if mapshaper:
+        log("  Simplifying village boundaries for display…")
+        run_mapshaper(
+            mapshaper,
+            [
+                str(raw_path),
+                "-simplify",
+                "15%",
+                "keep-shapes",
+                "-o",
+                str(output_path),
+                "format=geojson",
+                "precision=0.000001",
+            ],
+        )
+        simplified = True
+    elif not output_path.exists():
+        raise RuntimeError("mapshaper is required to build the village boundary layer.")
+
+    unmatched_names = [
+        f"{feature['properties']['oldMandal']} / {feature['properties']['name']}"
+        for feature in features
+        if not feature["properties"]["villageId"]
+    ]
+    audit = {
+        "source": "gggodhwani/telangana_boundaries (MIT)",
+        "sourceFile": VILLAGE_GEO_SOURCE.name,
+        "polygons": len(features),
+        "polygonKinds": dict(kinds),
+        "villageRows": len(villages),
+        "matchedExact": counts["matched"],
+        "matchedAlias": counts["alias"],
+        "urbanNoPolygon": counts["urbanNoPolygon"],
+        "noPolygon": counts["noPolygon"],
+        "noPolygonVillages": [
+            f"{village['oldMandal']} / {village['name']}"
+            for village in villages
+            if village["geometryStatus"] == "no-polygon"
+        ],
+        "urbanNoPolygonVillages": [
+            village["name"] for village in villages if village["geometryStatus"] == "urban-no-polygon"
+        ],
+        "unmatchedPolygonNames": unmatched_names,
+        "simplified": simplified,
+    }
+    return payload, audit
 
 
 def parse_form20(
@@ -1020,7 +1237,7 @@ def main() -> int:
 
     log("Parsing 2011 Census master and village rows…")
     census, census_total, census_audit = parse_census(mapping, lookup, acs_by_name)
-    village, legacy_crosswalk, village_audit = parse_village_rows(mapping, lookup, acs_by_name)
+    village, legacy_crosswalk, village_rows, village_audit = parse_village_rows(mapping, lookup, acs_by_name)
     urban_towns, urban_audit = parse_urban_towns()
 
     log("Allocating published legacy-mandal Muslim counts to current mandals…")
@@ -1146,6 +1363,32 @@ def main() -> int:
             "spatialNotes": "No forest or river vector geometry was supplied; spatial overlap is not computed.",
         }
         constituencies.append(ac)
+
+    # ---------------------------------------------------------------------
+    # Village records and village boundaries.
+    # ---------------------------------------------------------------------
+    mandal_lookup = {mandal["id"]: mandal for mandal in mandals}
+    ac_lookup_by_id = {ac["id"]: ac for ac in constituencies}
+    villages: list[dict[str, Any]] = []
+    for row in village_rows:
+        mandal = mandal_lookup[row["mandalId"]]
+        ac = ac_lookup_by_id[row["acId"]]
+        villages.append(
+            {
+                **row,
+                "mandalName": mandal["name"],
+                "acName": ac["name"],
+                "pcName": ac["parliamentConstituency"],
+                "urban": row["areaType"] == "Urban",
+                "bbox": None,
+                "labelPoint": None,
+                "polygonIds": [],
+                "geometryStatus": "pending",
+            }
+        )
+    villages.sort(key=lambda item: (item["mandalName"], item["name"]))
+    log("Matching Census village rows to village boundaries…")
+    village_geo, village_boundary_audit = parse_village_boundaries(villages)
 
     # ---------------------------------------------------------------------
     # District totals and neutral delimitation context.
@@ -1300,6 +1543,31 @@ def main() -> int:
             "difference": sum(muslim_by_mandal.values()) - 99600,
             "status": "pass" if sum(muslim_by_mandal.values()) == 99600 else "fail",
             "note": "District total is exact (99,600). Current-mandal values are modelled from 13 legacy units; see muslimAllocation.",
+        },
+        {
+            "id": "village_population",
+            "label": "Village rows population sum",
+            "expected": district["population"],
+            "actual": sum(village["population"] for village in villages),
+            "difference": sum(village["population"] for village in villages) - district["population"],
+            "status": "pass" if sum(village["population"] for village in villages) == district["population"] else "fail",
+            "note": "426 Nirmal village/town rows sum to the verified 709,418 baseline.",
+        },
+        {
+            "id": "village_boundary_coverage",
+            "label": "Census village rows matched to village polygons",
+            "expected": len(villages),
+            "actual": village_boundary_audit["matchedExact"] + village_boundary_audit["matchedAlias"],
+            "difference": village_boundary_audit["matchedExact"]
+            + village_boundary_audit["matchedAlias"]
+            - len(villages),
+            "status": "warn",
+            "note": (
+                f"{village_boundary_audit['matchedExact']} exact + {village_boundary_audit['matchedAlias']} spelling-alias matches; "
+                f"{village_boundary_audit['noPolygon']} rural rows have no polygon; "
+                f"{village_boundary_audit['urbanNoPolygon']} urban rows are town records without village polygons. "
+                "No geometry is invented for unmatched rows."
+            ),
         },
         {
             "id": "gis_mandals",
@@ -1488,6 +1756,22 @@ def main() -> int:
             "source": "Allocated from 13 pre-split Census mandals by 2011 population share; district total is exact",
         },
         {
+            "field": "Village boundaries",
+            "scope": "Village",
+            "status": "supplemented",
+            "source": (
+                "gggodhwani/telangana_boundaries (MIT), Census 2011 village polygons. "
+                f"{village_boundary_audit['matchedExact']} exact + {village_boundary_audit['matchedAlias']} alias matches; "
+                f"{village_boundary_audit['noPolygon']} rural rows and {village_boundary_audit['urbanNoPolygon']} urban town rows have no polygon."
+            ),
+        },
+        {
+            "field": "Village-level Form 20 votes / Muslim population",
+            "scope": "Village",
+            "status": "unavailable",
+            "source": "Form 20 and Muslim Data are published at mandal level; the village view shows parent-mandal values only",
+        },
+        {
             "field": "Total male / female",
             "scope": "District",
             "status": "supplemented",
@@ -1603,6 +1887,15 @@ def main() -> int:
                 "usedFor": "Nirmal district outer boundary",
             },
             {
+                "name": VILLAGE_GEO_SOURCE.name,
+                "type": "GeoJSON (xz-compressed)",
+                "exists": VILLAGE_GEO_SOURCE.exists(),
+                "source": "https://github.com/gggodhwani/telangana_boundaries",
+                "license": "MIT",
+                "usedFor": "Census village polygons for optional village-level selection",
+                **village_boundary_audit,
+            },
+            {
                 "name": "Maps Images",
                 "type": "PNG reference images",
                 "usedFor": "Visual reference only",
@@ -1673,6 +1966,10 @@ def main() -> int:
             "pollingStationElectors": booth_audit["electors"],
             "boothCoveredMandals": len(booth_audit["mandalsCovered"]),
             "urbanTownsNirmal": len(urban_towns),
+            "villageRows": len(villages),
+            "villageBoundaryPolygons": village_boundary_audit["polygons"],
+            "villageBoundaryMatched": village_boundary_audit["matchedExact"]
+            + village_boundary_audit["matchedAlias"],
         },
         "checks": checks,
         "flags": flags,
@@ -1746,6 +2043,7 @@ def main() -> int:
         "district": district,
         "constituencies": constituencies,
         "mandals": mandals,
+        "villages": villages,
         "form20": form20,
         "urbanTowns": urban_towns,
         "booths": booths,
@@ -1759,6 +2057,9 @@ def main() -> int:
             "form20OverlapRows": form20_audit["overlapRows"],
             "boothCoverageMandals": len(booth_audit["mandalsCovered"]),
             "boothRows": booth_audit["pollingStations"],
+            "villageRows": len(villages),
+            "villageBoundaryMatched": village_boundary_audit["matchedExact"]
+            + village_boundary_audit["matchedAlias"],
         },
     }
 

@@ -1,25 +1,46 @@
-import { Check, Crosshair, Download, Filter, RotateCcw, Search, X } from 'lucide-react'
-import type { Constituency, LayerKey, LayerVisibility, Mandal } from '../types'
+import { Check, Crosshair, Download, Filter, MapPin, RotateCcw, Search, Trees, X } from 'lucide-react'
+import type { Constituency, LayerKey, LayerVisibility, Mandal, Village } from '../types'
 import { acColors, acShortName, layerLabels } from '../lib/data'
 import { formatNumber } from '../lib/format'
 import { Badge, CountBadge, SectionLabel, Switch } from './ui'
+
+export type SelectionMode = 'mandal' | 'village'
 
 interface FilterPanelProps {
   constituencies: Constituency[]
   mandals: Mandal[]
   filteredMandals: Mandal[]
   selectedIds: string[]
+  villages: Village[]
+  filteredVillages: Village[]
+  selectedVillageIds: string[]
+  selectionMode: SelectionMode
   acFilter: string
   search: string
   layers: LayerVisibility
   onAcFilter: (id: string) => void
   onSearch: (value: string) => void
+  onSelectionMode: (mode: SelectionMode) => void
   onToggleMandal: (id: string) => void
+  onToggleVillage: (id: string) => void
   onSelectMany: (ids: string[]) => void
+  onSelectManyVillages: (ids: string[]) => void
   onClearSelection: () => void
   onFocusMandal: (id: string) => void
+  onFocusVillage: (id: string) => void
   onToggleLayer: (key: LayerKey, value: boolean) => void
   onExport: () => void
+}
+
+function boundaryBadge(village: Village) {
+  if (village.geometryStatus === 'matched') return null
+  if (village.geometryStatus === 'alias') {
+    return <Badge tone="amber">Name variant</Badge>
+  }
+  if (village.geometryStatus === 'urban-no-polygon') {
+    return <Badge tone="slate">Urban town</Badge>
+  }
+  return <Badge tone="red">No polygon</Badge>
 }
 
 export function FilterPanel({
@@ -27,20 +48,36 @@ export function FilterPanel({
   mandals,
   filteredMandals,
   selectedIds,
+  villages,
+  filteredVillages,
+  selectedVillageIds,
+  selectionMode,
   acFilter,
   search,
   layers,
   onAcFilter,
   onSearch,
+  onSelectionMode,
   onToggleMandal,
+  onToggleVillage,
   onSelectMany,
+  onSelectManyVillages,
   onClearSelection,
   onFocusMandal,
+  onFocusVillage,
   onToggleLayer,
   onExport,
 }: FilterPanelProps) {
+  const isVillageMode = selectionMode === 'village'
   const allVisibleSelected =
     filteredMandals.length > 0 && filteredMandals.every((mandal) => selectedIds.includes(mandal.id))
+  const selectableVillages = filteredVillages.filter(
+    (village) => village.geometryStatus === 'matched' || village.geometryStatus === 'alias',
+  )
+  const allVisibleVillagesSelected =
+    selectableVillages.length > 0 &&
+    selectableVillages.every((village) => selectedVillageIds.includes(village.id))
+  const selectedCount = isVillageMode ? selectedVillageIds.length : selectedIds.length
 
   return (
     <aside className="order-2 flex min-h-0 flex-col gap-3 xl:order-1">
@@ -114,6 +151,41 @@ export function FilterPanel({
         </div>
 
         <div className="border-b border-ink-100 px-4 py-3">
+          <SectionLabel>Selection granularity</SectionLabel>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSelectionMode('mandal')}
+              className={
+                selectionMode === 'mandal'
+                  ? 'flex items-center justify-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-2 py-1.5 text-[10.5px] font-semibold text-white'
+                  : 'flex items-center justify-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2 py-1.5 text-[10.5px] font-semibold text-ink-500 hover:bg-ink-50'
+              }
+            >
+              <MapPin className="h-3 w-3" />
+              Mandal
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectionMode('village')}
+              className={
+                selectionMode === 'village'
+                  ? 'flex items-center justify-center gap-1.5 rounded-lg border border-ink-800 bg-ink-900 px-2 py-1.5 text-[10.5px] font-semibold text-white'
+                  : 'flex items-center justify-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2 py-1.5 text-[10.5px] font-semibold text-ink-500 hover:bg-ink-50'
+              }
+            >
+              <Trees className="h-3 w-3" />
+              Village
+            </button>
+          </div>
+          <p className="mt-1.5 text-[10px] leading-4 text-ink-400">
+            {isVillageMode
+              ? 'Click village polygons on the map or pick them below. Form 20 and Muslim figures stay at parent-mandal level.'
+              : 'Click mandals on the map or pick them below to build a combined sandbox.'}
+          </p>
+        </div>
+
+        <div className="border-b border-ink-100 px-4 py-3">
           <SectionLabel>Map layers</SectionLabel>
           <div className="mt-1 divide-y divide-ink-100/80">
             {layerLabels.map((layer) => (
@@ -135,18 +207,28 @@ export function FilterPanel({
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center justify-between px-4 pt-3">
             <div className="flex items-center gap-2">
-              <SectionLabel>Mandals</SectionLabel>
-              <CountBadge>{filteredMandals.length}</CountBadge>
+              <SectionLabel>{isVillageMode ? 'Villages' : 'Mandals'}</SectionLabel>
+              <CountBadge>{isVillageMode ? filteredVillages.length : filteredMandals.length}</CountBadge>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => onSelectMany(filteredMandals.map((mandal) => mandal.id))}
+                onClick={() =>
+                  isVillageMode
+                    ? onSelectManyVillages(selectableVillages.map((village) => village.id))
+                    : onSelectMany(filteredMandals.map((mandal) => mandal.id))
+                }
                 className="rounded-md px-1.5 py-1 text-[10px] font-semibold text-ink-500 transition-colors hover:bg-ink-50 hover:text-ink-800"
               >
-                {allVisibleSelected ? 'All selected' : 'Select visible'}
+                {isVillageMode
+                  ? allVisibleVillagesSelected
+                    ? 'All selected'
+                    : 'Select visible'
+                  : allVisibleSelected
+                    ? 'All selected'
+                    : 'Select visible'}
               </button>
-              {selectedIds.length > 0 ? (
+              {selectedCount > 0 ? (
                 <button
                   type="button"
                   onClick={onClearSelection}
@@ -165,8 +247,8 @@ export function FilterPanel({
                 type="search"
                 value={search}
                 onChange={(event) => onSearch(event.target.value)}
-                placeholder="Search 19 mandals…"
-                aria-label="Search mandals"
+                placeholder={isVillageMode ? `Search ${villages.length} villages…` : 'Search 19 mandals…'}
+                aria-label={isVillageMode ? 'Search villages' : 'Search mandals'}
                 className="w-full rounded-lg border border-ink-200 bg-ink-50/60 py-1.5 pl-8 pr-7 text-[11.5px] text-ink-800 outline-none transition-colors placeholder:text-ink-300 focus:border-ink-400 focus:bg-white"
               />
               {search ? (
@@ -183,7 +265,93 @@ export function FilterPanel({
           </div>
 
           <div className="max-h-[340px] min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:thin] xl:max-h-none">
-            {filteredMandals.length === 0 ? (
+            {isVillageMode ? (
+              filteredVillages.length === 0 ? (
+                <div className="mx-2 mt-2 rounded-xl border border-dashed border-ink-200 bg-ink-50/50 px-3 py-6 text-center">
+                  <p className="text-[11.5px] font-semibold text-ink-500">No villages match this filter</p>
+                  <button
+                    type="button"
+                    onClick={() => onSearch('')}
+                    className="mt-2 text-[10.5px] font-semibold text-ink-700 underline decoration-ink-300 underline-offset-2"
+                  >
+                    Clear search
+                  </button>
+                </div>
+              ) : (
+                <ul className="space-y-0.5">
+                  {filteredVillages.map((village) => {
+                    const selected = selectedVillageIds.includes(village.id)
+                    const selectable =
+                      village.geometryStatus === 'matched' || village.geometryStatus === 'alias'
+                    return (
+                      <li key={village.id}>
+                        <div
+                          className={
+                            selected
+                              ? 'group flex items-center gap-2 rounded-lg border border-gold-500/40 bg-gold-500/10 px-2 py-1.5'
+                              : selectable
+                                ? 'group flex items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:bg-ink-50'
+                                : 'group flex items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 opacity-60'
+                          }
+                        >
+                          <label
+                            className={
+                              selectable
+                                ? 'flex min-w-0 flex-1 cursor-pointer items-center gap-2.5'
+                                : 'flex min-w-0 flex-1 cursor-not-allowed items-center gap-2.5'
+                            }
+                          >
+                            <input
+                              type="checkbox"
+                              checked={selected}
+                              disabled={!selectable}
+                              onChange={() => onToggleVillage(village.id)}
+                              className="sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className={
+                                selected
+                                  ? 'flex h-4 w-4 shrink-0 items-center justify-center rounded border border-gold-500 bg-gold-500 text-white'
+                                  : 'flex h-4 w-4 shrink-0 items-center justify-center rounded border border-ink-300 bg-white text-transparent transition-colors group-hover:border-ink-400'
+                              }
+                            >
+                              <Check className="h-3 w-3" strokeWidth={3} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-1.5">
+                                <span className="truncate text-[11.5px] font-semibold text-ink-800">{village.name}</span>
+                                {boundaryBadge(village)}
+                              </span>
+                              <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ink-400">
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full"
+                                  style={{ backgroundColor: acColors[village.acId] }}
+                                />
+                                <span className="truncate">{village.mandalName}</span>
+                                <span className="text-ink-300">·</span>
+                                <span className="tabular-nums">{formatNumber(village.population)}</span>
+                              </span>
+                            </span>
+                          </label>
+                          {village.bbox ? (
+                            <button
+                              type="button"
+                              onClick={() => onFocusVillage(village.id)}
+                              aria-label={`Zoom to ${village.name}`}
+                              title={`Zoom to ${village.name}`}
+                              className="rounded p-1 text-ink-300 opacity-0 transition-all hover:bg-white hover:text-ink-700 focus:opacity-100 group-hover:opacity-100"
+                            >
+                              <Crosshair className="h-3.5 w-3.5" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )
+            ) : filteredMandals.length === 0 ? (
               <div className="mx-2 mt-2 rounded-xl border border-dashed border-ink-200 bg-ink-50/50 px-3 py-6 text-center">
                 <p className="text-[11.5px] font-semibold text-ink-500">No mandals match this filter</p>
                 <button
@@ -267,15 +435,23 @@ export function FilterPanel({
               type="button"
               onClick={onExport}
               className="flex w-full items-center justify-center gap-2 rounded-lg border border-ink-800 bg-ink-900 px-3 py-2 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-ink-800 disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={selectedIds.length === 0 && filteredMandals.length === 0}
+              disabled={
+                isVillageMode
+                  ? selectedVillageIds.length === 0 && filteredVillages.length === 0
+                  : selectedIds.length === 0 && filteredMandals.length === 0
+              }
             >
               <Download className="h-3.5 w-3.5" />
-              {selectedIds.length > 0
-                ? `Export ${selectedIds.length} selected mandal${selectedIds.length === 1 ? '' : 's'}`
-                : `Export ${filteredMandals.length} filtered mandal${filteredMandals.length === 1 ? '' : 's'}`}
+              {isVillageMode
+                ? selectedVillageIds.length > 0
+                  ? `Export ${selectedVillageIds.length} selected village${selectedVillageIds.length === 1 ? '' : 's'}`
+                  : `Export ${filteredVillages.length} filtered village${filteredVillages.length === 1 ? '' : 's'}`
+                : selectedIds.length > 0
+                  ? `Export ${selectedIds.length} selected mandal${selectedIds.length === 1 ? '' : 's'}`
+                  : `Export ${filteredMandals.length} filtered mandal${filteredMandals.length === 1 ? '' : 's'}`}
             </button>
             <div className="mt-2 flex items-center justify-between text-[10px] text-ink-400">
-              <span>{selectedIds.length} selected on map</span>
+              <span>{selectedCount} selected on map</span>
               <Badge tone="outline">CSV · raw values</Badge>
             </div>
           </div>
