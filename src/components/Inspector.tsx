@@ -131,6 +131,13 @@ export function Inspector({
   const scopeAcIds = Array.from(
     new Set(isVillageSelection ? villageSelection.map((village) => village.acId) : selection.map((mandal) => mandal.acId)),
   )
+  const splitAcMandals = Array.from(
+    new Set(
+      villageSelection
+        .filter((village) => mandalById.get(village.mandalId)?.acId !== village.acId)
+        .map((village) => village.mandalName),
+    ),
+  )
 
   return (
     <aside className="order-3 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-200/70 bg-white shadow-card">
@@ -549,6 +556,12 @@ export function Inspector({
                   <InfoNote tone="blue">
                     Village selection: Form 20 is published at mandal level only. The rows below are the parent-mandal
                     shares for the selected villages; no village-level votes are invented.
+                  </InfoNote>
+                ) : null}
+                {isVillageSelection && splitAcMandals.length ? (
+                  <InfoNote tone="amber">
+                    {splitAcMandals.join(', ')} mandal spans more than one Assembly Constituency. Village rows keep
+                    their own AC assignment; the Form 20 rows below follow the parent mandal&apos;s published AC block.
                   </InfoNote>
                 ) : null}
                 <InfoNote tone="amber">

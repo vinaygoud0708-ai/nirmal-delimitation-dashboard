@@ -42,7 +42,7 @@ Some Android shared-storage mounts do not allow symlinks, which prevents `node_m
 - **Three data tabs**
   1. **Constituency × mandal crosswalk** — all 24 Form 20 units, including 4 cross-district units and the Narsapur_G overlap, retained and flagged.
   2. **Polling-station explorer** — 307 voter-roll parts, 219,763 electors, searchable and paginated, with no invented booth votes.
-  3. **Reconciliation & audit log** — 21 checks (14 pass / 7 warnings / 0 fail), 9 methodology flags, field availability, source inventory with SHA-256 hashes, and methodology notes.
+  3. **Reconciliation & audit log** — 22 checks (14 pass / 8 warnings / 0 fail), 9 methodology flags, field availability, source inventory with SHA-256 hashes, and methodology notes.
 - **One-click CSV export** — selected/filtered mandals or villages, Form 20 crosswalk, polling stations, or audit checks. Raw values are exported without Indian digit grouping.
 
 ---
@@ -133,6 +133,7 @@ These are deliberately surfaced in the UI and audit log rather than hidden or es
 - **2024 workbook column is unlabelled.** The workbook calls the second share block “2024” without specifying Assembly or Parliamentary. The UI keeps the neutral “2024 workbook shares” label.
 - **Muslim population is modelled below district level.** The sheet publishes 13 pre-split Census mandals. District total (99,600) is exact; current-mandal values are allocated in proportion to the 2011 population each current mandal contributes to each legacy unit, then flagged `modelled` in the UI, CSV, and audit log.
 - **Village boundaries are supplemented, not official survey geometry.** `scripts/sources/telangana-village-boundaries-nirmal.geojson.xz` is derived from [gggodhwani/telangana_boundaries](https://github.com/gggodhwani/telangana_boundaries) (MIT), a community-mapped set of Census 2011 village polygons. 413 rows match exactly, 4 match through explicit spelling aliases (`Nandapahad`, `Manjlapur (R)`, `Venkatapur (R)`, `Potapalle (K)`), 6 rural rows have no polygon, and the 3 urban town rows (Bhainsa M, Nirmal M, Thimmapur CT) have no village polygon. Unmatched rows are listed and disabled; no polygon is invented, split or reassigned. Forest/project/urban polygons are drawn as boundaries but are not selectable villages.
+- **Narsapur (G) spans two ACs.** Village rows place 10,802 people in Mudhole AC while the mandal is mapped to Nirmal AC, so mandal-based AC totals differ from village-row AC sums at that boundary (the district total is exact). The audit flags this, and the village inspector keeps the village AC while labelling Form 20 as the parent mandal's published block.
 - **Village-level Form 20 and Muslim figures are unavailable.** Both are published at mandal level. Selecting villages shows the parent-mandal Form 20 shares and the parent AC official totals, clearly labelled; Muslim is shown as unavailable for village selections rather than allocated.
 - **Share aggregation is blocked.** Form 20 vote shares are shown per selected mandal and are never combined, because mandal-level vote counts are unavailable; averaging shares would be invalid.
 

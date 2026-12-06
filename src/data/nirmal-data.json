@@ -12,7 +12,7 @@
       2023,
       2024
     ],
-    "generatedAt": "2026-12-06T08:25:07.009715+00:00",
+    "generatedAt": "2026-12-06T08:45:42.112296+00:00",
     "numberLocale": "en-IN",
     "baselineNote": "2011 Census baseline used for 2026 delimitation analysis. These are not 2026 population projections."
   },
@@ -24223,9 +24223,9 @@
     }
   ],
   "auditSummary": {
-    "checks": 22,
+    "checks": 23,
     "pass": 15,
-    "warn": 7,
+    "warn": 8,
     "fail": 0,
     "flags": 9,
     "form20CrossDistrictRows": 4,

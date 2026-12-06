@@ -1461,6 +1461,13 @@ def main() -> int:
     urban_total = sum(value["urban"] for value in village.values())
     rural_total = sum(value["rural"] for value in village.values())
     ac_population_total = sum(ac["population"] for ac in constituencies)
+    village_ac_totals: dict[str, int] = defaultdict(int)
+    for village in villages:
+        village_ac_totals[village["acId"]] += village["population"]
+    ac_split_max = max(
+        (abs(village_ac_totals.get(ac["id"], 0) - ac["population"]) for ac in constituencies),
+        default=0,
+    )
     booth_electors = sum(item["electors"] for item in booths)
     share_sums = [
         sum(value for value in unit["election2023"].values() if value is not None)
@@ -1567,6 +1574,21 @@ def main() -> int:
                 f"{village_boundary_audit['noPolygon']} rural rows have no polygon; "
                 f"{village_boundary_audit['urbanNoPolygon']} urban rows are town records without village polygons. "
                 "No geometry is invented for unmatched rows."
+            ),
+        },
+        {
+            "id": "village_ac_split",
+            "label": "Largest per-AC difference: village rows vs mandal-based AC totals",
+            "expected": 0,
+            "actual": ac_split_max,
+            "difference": ac_split_max,
+            "status": "warn" if ac_split_max else "pass",
+            "note": (
+                "Narsapur (G) mandal spans Nirmal and Mudhole ACs: village rows place 10,802 people in Mudhole, "
+                "while the mandal is mapped to Nirmal. Mandal-based AC totals are approximate at that boundary; "
+                "the district total (709,418) is exact."
+                if ac_split_max
+                else "Village-row AC sums match mandal-based AC totals."
             ),
         },
         {

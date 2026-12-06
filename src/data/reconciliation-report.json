@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T08:25:03.320401+00:00",
+  "generatedAt": "2026-12-06T08:45:38.670898+00:00",
   "project": "Nirmal District Delimitation & Electoral Baseline Dashboard",
   "district": "Nirmal, Telangana",
   "baseline": "2011 Census used for 2026 delimitation analysis (not a 2026 projection)",
@@ -487,6 +487,15 @@
       "difference": -9,
       "status": "warn",
       "note": "413 exact + 4 spelling-alias matches; 6 rural rows have no polygon; 3 urban rows are town records without village polygons. No geometry is invented for unmatched rows."
+    },
+    {
+      "id": "village_ac_split",
+      "label": "Largest per-AC difference: village rows vs mandal-based AC totals",
+      "expected": 0,
+      "actual": 10802,
+      "difference": 10802,
+      "status": "warn",
+      "note": "Narsapur (G) mandal spans Nirmal and Mudhole ACs: village rows place 10,802 people in Mudhole, while the mandal is mapped to Nirmal. Mandal-based AC totals are approximate at that boundary; the district total (709,418) is exact."
     },
     {
       "id": "gis_mandals",
