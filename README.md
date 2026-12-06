@@ -31,9 +31,12 @@ Some Android shared-storage mounts do not allow symlinks, which prevents `node_m
 
 - **KPI strip** — total 2011 population, SC population/%, ST population/%, Form 20 total electors, votes polled/turnout, and urban share. Values scope dynamically to the district, selected AC, or multi-mandal sandbox.
 - **Interactive MapLibre map** — light street basemap plus satellite toggle, no API keys. Mandal fills and 1.5 px `#1e293b` borders, 3 px AC borders, 4 px district boundary, AC labels at default zoom, all 19 mandal labels on zoom, gold selection highlight.
+- **Full-screen map mode** — enter from the map controls or press `Escape` to exit; active selection, filters, basemap, and layer toggles are preserved.
 - **Hover preview** — name, parent constituency, 2011 population, SC %, ST %, urban share.
 - **Click-to-inspect** — right-hand inspector with gender, SC, ST, SC+ST, urban/rural, delimitation context, polling-station coverage, Form 20 summary, and explicit natural-coverage notes.
 - **Searchable mandal checkboxes + map multi-click** — build a combined sandbox and clear it in one action.
+- **Probable-constituency profile** — a live sandbox card with SC, ST, urban, and Muslim rings, a mandal-proportional mosaic, district share, and a representative urban/rural classification. It is explicitly a sandbox, not an official constituency.
+- **Multi-mandal Form 20 detail** — every selected mandal's Form 20 rows and 2023/2024 shares stay visible side by side, with the parent AC official totals shown separately.
 - **Synced filters** — AC filter scopes the map, KPIs, inspector, and both data tables; layer switches hide/show admin layers.
 - **Three data tabs**
   1. **Constituency × mandal crosswalk** — all 24 Form 20 units, including 4 cross-district units and the Narsapur_G overlap, retained and flagged.
@@ -51,6 +54,7 @@ Some Android shared-storage mounts do not allow symlinks, which prevents `node_m
 | SC population | **108,085** (15.24%) | Mandal Censes |
 | ST population | **80,576** (11.36%) | Mandal Censes |
 | SC + ST population | **188,661** (26.59%) | Mandal Censes |
+| Muslim population | **99,600** (14.04%) | Muslim Data sheet; district total exact |
 | Urban population | **151,682** (21.38%) | Villege Wise data |
 | Rural population | **557,736** (78.62%) | Villege Wise data |
 | 2023 Form 20 electors (district) | **724,319** | Official ECI 2023 supplement |
@@ -125,7 +129,8 @@ These are deliberately surfaced in the UI and audit log rather than hidden or es
 - **No booth-level Form 20 votes.** The Master workbook is a voter-roll extract for 8 Nirmal AC mandals. Booth electors are shown; booth votes are not.
 - **No forest or river vector data.** Only administrative shapefiles were supplied. The forest and river layers ship empty, their switches are disabled, and spatial coverage is marked unavailable rather than fabricated.
 - **2024 workbook column is unlabelled.** The workbook calls the second share block “2024” without specifying Assembly or Parliamentary. The UI keeps the neutral “2024 workbook shares” label.
-- **Share aggregation is blocked.** Form 20 vote shares are not combined across mandals because mandal-level vote counts are unavailable; averaging shares would be invalid.
+- **Muslim population is modelled below district level.** The sheet publishes 13 pre-split Census mandals. District total (99,600) is exact; current-mandal values are allocated in proportion to the 2011 population each current mandal contributes to each legacy unit, then flagged `modelled` in the UI, CSV, and audit log.
+- **Share aggregation is blocked.** Form 20 vote shares are shown per selected mandal and are never combined, because mandal-level vote counts are unavailable; averaging shares would be invalid.
 
 Full detail is in `src/data/reconciliation-report.json` and the **Reconciliation & audit** tab.
 

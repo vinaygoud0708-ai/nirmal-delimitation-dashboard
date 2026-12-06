@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import type { AddLayerObject, MapMouseEvent } from 'maplibre-gl'
-import { Crosshair, Layers3, Map as MapIcon, Satellite } from 'lucide-react'
+import { Crosshair, Layers3, Map as MapIcon, Maximize2, Minimize2, Satellite } from 'lucide-react'
 import type { BasemapMode, FocusTarget, LayerKey, LayerVisibility } from '../types'
 import {
   acBounds,
@@ -25,8 +25,10 @@ interface MapViewProps {
   layers: LayerVisibility
   basemap: BasemapMode
   focus: FocusTarget | null
+  fullscreen: boolean
   onToggleMandal: (id: string) => void
   onBasemapChange: (mode: BasemapMode) => void
+  onToggleFullscreen: () => void
 }
 
 interface HoverState {
@@ -93,7 +95,17 @@ function createLabel(text: string, className: string, color?: string): HTMLDivEl
   return element
 }
 
-export function MapView({ selectedIds, acFilter, layers, basemap, focus, onToggleMandal, onBasemapChange }: MapViewProps) {
+export function MapView({
+  selectedIds,
+  acFilter,
+  layers,
+  basemap,
+  focus,
+  fullscreen,
+  onToggleMandal,
+  onBasemapChange,
+  onToggleFullscreen,
+}: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
@@ -108,6 +120,22 @@ export function MapView({ selectedIds, acFilter, layers, basemap, focus, onToggl
 
   toggleRef.current = onToggleMandal
   layersRef.current = layers
+  const fullscreenToggleRef = useRef(onToggleFullscreen)
+  fullscreenToggleRef.current = onToggleFullscreen
+
+  useEffect(() => {
+    if (!fullscreen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') fullscreenToggleRef.current()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [fullscreen])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -450,7 +478,13 @@ export function MapView({ selectedIds, acFilter, layers, basemap, focus, onToggl
   const cardTop = hovered ? clamp(hovered.y + 16, 8, Math.max(8, height - 196)) : 0
 
   return (
-    <div className="relative h-full min-h-[480px] w-full overflow-hidden bg-[#e6edf4]">
+    <div
+      className={
+        fullscreen
+          ? 'fixed inset-0 z-50 h-screen min-h-0 w-screen overflow-hidden bg-[#e6edf4]'
+          : 'relative h-full min-h-[480px] w-full overflow-hidden bg-[#e6edf4]'
+      }
+    >
       <div
         ref={containerRef}
         className="absolute inset-0"
@@ -524,6 +558,16 @@ export function MapView({ selectedIds, acFilter, layers, basemap, focus, onToggl
         >
           <Crosshair className="h-3.5 w-3.5" />
           Fit district
+        </button>
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          aria-label={fullscreen ? 'Exit full-screen map' : 'Open full-screen map'}
+          aria-pressed={fullscreen}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-ink-200/80 bg-white/95 px-2.5 py-1.5 text-[10.5px] font-semibold text-ink-600 shadow-card backdrop-blur transition-colors hover:bg-white"
+        >
+          {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          {fullscreen ? 'Exit full screen' : 'Full screen'}
         </button>
       </div>
 

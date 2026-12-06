@@ -61,6 +61,9 @@ export interface Mandal {
   urban: number
   rural: number
   urbanPct: number | null
+  muslim: number | null
+  muslimPct: number | null
+  muslimAllocation: 'modelled' | null
   urbanTowns: Array<{ name: string; population: number }>
   censusVillageRows: number
   censusAreaTypes: Record<string, number>
@@ -131,6 +134,9 @@ export interface Constituency {
   urban: number
   rural: number
   urbanPct: number | null
+  muslim: number | null
+  muslimPct: number | null
+  muslimAllocation: 'modelled' | null
   mandalIds: string[]
   mandalCount: number
   electors2023: number
@@ -199,6 +205,9 @@ export interface District {
   rural: number
   urbanPct: number | null
   ruralPct: number | null
+  muslim: number | null
+  muslimPct: number | null
+  muslimAllocation: 'modelled' | null
   mandalCount: number
   constituencyCount: number
   urbanTownCount: number
@@ -236,7 +245,7 @@ export interface AuditFlag {
 export interface FieldAvailability {
   field: string
   scope: string
-  status: 'available' | 'supplemented' | 'supplemented-official' | 'partial' | 'unavailable'
+  status: 'available' | 'supplemented' | 'supplemented-official' | 'modelled' | 'partial' | 'unavailable'
   source: string
 }
 

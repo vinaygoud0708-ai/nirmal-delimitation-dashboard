@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T19:29:05.211153+00:00",
+  "generatedAt": "2026-12-06T07:33:42.142508+00:00",
   "project": "Nirmal District Delimitation & Electoral Baseline Dashboard",
   "district": "Nirmal, Telangana",
   "baseline": "2011 Census used for 2026 delimitation analysis (not a 2026 projection)",
@@ -28,9 +28,142 @@
           "dataRows": 19
         },
         "Muslim Data": {
-          "rowsRead": 12,
+          "rowsRead": 13,
           "columns": 4,
-          "usedInCoreTotals": false
+          "districtTotal": 99600,
+          "currentMandalCoverage": 19,
+          "method": "Published at 13 pre-split Census mandals. Allocated to current mandals in proportion to the 2011 population each current mandal contributes to each legacy unit.",
+          "legacyUnits": [
+            {
+              "unit": "Kaddam (Peddur)",
+              "legacyMandal": "Kaddam (Peddur)",
+              "population": 52703,
+              "muslim": 2051,
+              "allocatedTo": {
+                "dasturabad": 615,
+                "kaddam-peddur": 1436
+              }
+            },
+            {
+              "unit": "Sarangapur",
+              "legacyMandal": "Sarangapur",
+              "population": 48820,
+              "muslim": 2747,
+              "allocatedTo": {
+                "nirmal-rural": 47,
+                "sarangapur": 2700
+              }
+            },
+            {
+              "unit": "Kuntala",
+              "legacyMandal": "Kuntala",
+              "population": 34190,
+              "muslim": 2472,
+              "allocatedTo": {
+                "kuntala": 1691,
+                "narsapur-g": 781
+              }
+            },
+            {
+              "unit": "Kubeer",
+              "legacyMandal": "Kubeer",
+              "population": 47984,
+              "muslim": 3109,
+              "allocatedTo": {
+                "kubeer": 3109
+              }
+            },
+            {
+              "unit": "Bhainsa",
+              "legacyMandal": "Bhainsa",
+              "population": 89417,
+              "muslim": 26175,
+              "allocatedTo": {
+                "bhainsa": 26175
+              }
+            },
+            {
+              "unit": "Tanoor",
+              "legacyMandal": "Tanoor",
+              "population": 39752,
+              "muslim": 3768,
+              "allocatedTo": {
+                "tanoor": 3768
+              }
+            },
+            {
+              "unit": "Mudhole",
+              "legacyMandal": "Mudhole",
+              "population": 55923,
+              "muslim": 8465,
+              "allocatedTo": {
+                "basar": 2930,
+                "mudhole": 5535
+              }
+            },
+            {
+              "unit": "Lokeswaram",
+              "legacyMandal": "Lokeswaram",
+              "population": 34253,
+              "muslim": 1811,
+              "allocatedTo": {
+                "lokeswaram": 1811
+              }
+            },
+            {
+              "unit": "Dilawarpur",
+              "legacyMandal": "Dilawarpur",
+              "population": 35780,
+              "muslim": 4264,
+              "allocatedTo": {
+                "dilawarpur": 2849,
+                "narsapur-g": 1289,
+                "soan": 126
+              }
+            },
+            {
+              "unit": "Nirmal",
+              "legacyMandal": "Nirmal + Nirmal (M)",
+              "population": 139570,
+              "muslim": 34418,
+              "allocatedTo": {
+                "nirmal": 21807,
+                "nirmal-rural": 7696,
+                "soan": 4915
+              }
+            },
+            {
+              "unit": "Laxmanchanda",
+              "legacyMandal": "Laxmanchanda",
+              "population": 36739,
+              "muslim": 1808,
+              "allocatedTo": {
+                "laxmanchanda": 1566,
+                "soan": 242
+              }
+            },
+            {
+              "unit": "Mamda",
+              "legacyMandal": "Mamda",
+              "population": 32303,
+              "muslim": 2228,
+              "allocatedTo": {
+                "mamda": 2228
+              }
+            },
+            {
+              "unit": "Khanapur",
+              "legacyMandal": "Khanapur",
+              "population": 61984,
+              "muslim": 6284,
+              "allocatedTo": {
+                "khanapur": 4874,
+                "pembi": 1410
+              }
+            }
+          ],
+          "usedInCoreTotals": true,
+          "currentMandalValuesAreModelled": true
         }
       }
     },
@@ -152,6 +285,11 @@
       "source": "Villege Wise data",
       "status": "available"
     },
+    "muslim": {
+      "value": 99600,
+      "source": "Muslim Data sheet (district total exact)",
+      "status": "available"
+    },
     "electors2023": {
       "value": 724319,
       "source": "ECI Detailed Results 2023",
@@ -255,6 +393,15 @@
       "difference": 0,
       "status": "pass",
       "note": "Urban towns remain separate reference records; village rows are not double-counted."
+    },
+    {
+      "id": "muslim_total",
+      "label": "Published Muslim Data total",
+      "expected": 99600,
+      "actual": 99600,
+      "difference": 0,
+      "status": "pass",
+      "note": "District total is exact (99,600). Current-mandal values are modelled from 13 legacy units; see muslimAllocation."
     },
     {
       "id": "gis_mandals",
@@ -436,6 +583,18 @@
       "scope": "District / AC / mandal",
       "status": "available",
       "source": "Villege Wise data"
+    },
+    {
+      "field": "Muslim population",
+      "scope": "District",
+      "status": "available",
+      "source": "Muslim Data sheet (99,600 = 14.04% of 709,418)"
+    },
+    {
+      "field": "Muslim population",
+      "scope": "AC / mandal",
+      "status": "modelled",
+      "source": "Allocated from 13 pre-split Census mandals by 2011 population share; district total is exact"
     },
     {
       "field": "Total male / female",

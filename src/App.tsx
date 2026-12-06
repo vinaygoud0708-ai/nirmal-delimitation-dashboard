@@ -43,6 +43,8 @@ const mandalExportColumns: Array<CsvColumn<Mandal>> = [
   { key: 'urban', label: 'Urban population', value: (mandal) => mandal.urban },
   { key: 'rural', label: 'Rural population', value: (mandal) => mandal.rural },
   { key: 'urban_pct', label: 'Urban %', value: (mandal) => mandal.urbanPct ?? '' },
+  { key: 'muslim', label: 'Muslim population (modelled)', value: (mandal) => mandal.muslim ?? '' },
+  { key: 'muslim_pct', label: 'Muslim % (modelled)', value: (mandal) => mandal.muslimPct ?? '' },
   { key: 'booth_electors', label: 'Polling-station electors', value: (mandal) => mandal.boothElectors ?? '' },
   { key: 'booth_count', label: 'Polling stations', value: (mandal) => mandal.boothCount },
   { key: 'booth_coverage', label: 'Booth coverage', value: (mandal) => mandal.boothCoverage },
@@ -57,6 +59,7 @@ export default function App() {
   const [basemap, setBasemap] = useState<BasemapMode>('light')
   const [focus, setFocus] = useState<FocusTarget | null>(null)
   const [activeTab, setActiveTab] = useState<DataTabKey>('crosswalk')
+  const [mapFullscreen, setMapFullscreen] = useState(false)
 
   const selectedMandals = useMemo(
     () => data.mandals.filter((mandal) => selectedIds.includes(mandal.id)),
@@ -82,7 +85,7 @@ export default function App() {
       return {
         label: `${selectedMandals.length} mandal${selectedMandals.length === 1 ? '' : 's'} selected`,
         kind: 'selection' as const,
-        detail: 'Combined sandbox · 2011 Census · Form 20 totals not published at mandal level',
+        detail: 'Combined sandbox · 2011 Census · Form 20 shares shown per mandal',
       }
     }
     if (acFilterObject) {
@@ -251,8 +254,10 @@ export default function App() {
                 layers={layers}
                 basemap={basemap}
                 focus={focus}
+                fullscreen={mapFullscreen}
                 onToggleMandal={toggleMandal}
                 onBasemapChange={setBasemap}
+                onToggleFullscreen={() => setMapFullscreen((current) => !current)}
               />
             </div>
           </div>

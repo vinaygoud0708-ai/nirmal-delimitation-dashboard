@@ -51,6 +51,7 @@ export function StatusPill({ status }: { status: string }) {
     available: { tone: 'green', label: 'Available' },
     supplemented: { tone: 'violet', label: 'Supplemented' },
     'supplemented-official': { tone: 'violet', label: 'Official supplement' },
+    modelled: { tone: 'gold', label: 'Modelled' },
     partial: { tone: 'amber', label: 'Partial' },
     unavailable: { tone: 'red', label: 'Unavailable' },
     info: { tone: 'blue', label: 'Note' },

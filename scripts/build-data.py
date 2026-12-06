@@ -224,9 +224,14 @@ def parse_census(
 
 def parse_village_rows(
     mapping: dict[str, Any], lookup: dict[str, str], acs_by_name: dict[str, str]
-) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+) -> tuple[
+    dict[str, dict[str, Any]],
+    dict[str, dict[str, int]],
+    dict[str, Any],
+]:
     workbook = read_workbook(CENSUS_FILE)
     ws = workbook["Villege Wise data"]
+    legacy_crosswalk: dict[str, Counter] = defaultdict(Counter)
     aggregate: dict[str, dict[str, Any]] = defaultdict(
         lambda: {
             "population": 0,
@@ -266,6 +271,9 @@ def parse_village_rows(
             raise ValueError(f"Village row Assembly Constituency could not be mapped: {row[5]!r}")
         area_type = clean_text(row[8]) or "Rural"
         population = as_int(row[9])
+        legacy_mandal = clean_text(row[2])
+        if legacy_mandal:
+            legacy_crosswalk[legacy_mandal][mandal_id] += population
         bucket = aggregate[mandal_id]
         bucket["population"] += population
         bucket["sc"] += as_int(row[10])
@@ -295,7 +303,7 @@ def parse_village_rows(
         ]
     return (
         {key: dict(value) for key, value in aggregate.items()},
-        [],
+        {key: dict(value) for key, value in legacy_crosswalk.items()},
         {
             "rowsReadAllDistricts": all_rows,
             "rowsReadNirmal": nirmal_rows,
@@ -340,6 +348,109 @@ def parse_urban_towns() -> tuple[list[dict[str, Any]], dict[str, Any]]:
         )
     workbook.close()
     return towns, {"rowsRead": all_rows, "nirmalRows": nirmal_rows, "columns": 15}
+
+
+def parse_muslim_data(
+    legacy_crosswalk: dict[str, dict[str, int]],
+) -> tuple[dict[str, int], dict[str, Any]]:
+    """Allocate legacy-mandal Muslim counts to current mandals.
+
+    The supplied Muslim Data sheet is keyed to 13 pre-split Census mandals.
+    The village sheet carries the old -> new mandal crosswalk. We allocate each
+    legacy unit's Muslim population in proportion to the 2011 population that
+    each current mandal contributes to that legacy unit. District and legacy
+    totals stay exact; current-mandal values are explicitly modelled.
+    """
+    workbook = read_workbook(CENSUS_FILE)
+    ws = workbook["Muslim Data"]
+    rows: list[dict[str, Any]] = []
+    for row in ws.iter_rows(min_row=1, max_row=20, values_only=True):
+        if row is None or len(row) < 4:
+            continue
+        unit = clean_text(row[1])
+        if not unit:
+            continue
+        rows.append(
+            {
+                "unit": unit,
+                "population": as_int(row[2]),
+                "muslim": as_int(row[3]),
+            }
+        )
+    workbook.close()
+
+    old_by_norm = {norm(old): old for old in legacy_crosswalk}
+    allocations: dict[str, int] = defaultdict(int)
+    details: list[dict[str, Any]] = []
+
+    for item in rows:
+        aliases = [item["unit"]]
+        if norm(item["unit"]) == "nirmal":
+            aliases.append("Nirmal (M)")
+        old_names: list[str] = []
+        for alias in aliases:
+            old = old_by_norm.get(norm(alias))
+            if old and old not in old_names:
+                old_names.append(old)
+        if not old_names:
+            raise ValueError(f"Muslim Data unit could not be matched to village rows: {item['unit']!r}")
+
+        per_mandal: dict[str, int] = defaultdict(int)
+        for old_name in old_names:
+            for mandal_id, population in legacy_crosswalk[old_name].items():
+                per_mandal[mandal_id] += population
+        group_population = sum(per_mandal.values())
+        if group_population != item["population"]:
+            raise ValueError(
+                f"Muslim Data population mismatch for {item['unit']!r}: "
+                f"sheet={item['population']:,}, crosswalk={group_population:,}"
+            )
+        if group_population <= 0:
+            continue
+
+        raw = {
+            mandal_id: item["muslim"] * population / group_population
+            for mandal_id, population in per_mandal.items()
+        }
+        base = {mandal_id: math.floor(value) for mandal_id, value in raw.items()}
+        remaining = item["muslim"] - sum(base.values())
+        if remaining:
+            ranked = sorted(
+                raw,
+                key=lambda mandal_id: (raw[mandal_id] - base[mandal_id], per_mandal[mandal_id]),
+                reverse=True,
+            )
+            for mandal_id in ranked[:remaining]:
+                base[mandal_id] += 1
+        for mandal_id, value in base.items():
+            allocations[mandal_id] += value
+
+        details.append(
+            {
+                "unit": item["unit"],
+                "legacyMandal": " + ".join(old_names),
+                "population": item["population"],
+                "muslim": item["muslim"],
+                "allocatedTo": {mandal_id: base[mandal_id] for mandal_id in sorted(base)},
+            }
+        )
+
+    all_mandals = {mandal_id for unit in legacy_crosswalk.values() for mandal_id in unit}
+    missing = sorted(all_mandals - set(allocations))
+    if missing:
+        raise ValueError(f"Muslim allocation did not cover current mandals: {missing}")
+
+    return dict(allocations), {
+        "rowsRead": len(rows),
+        "columns": 4,
+        "districtTotal": sum(item["muslim"] for item in rows),
+        "currentMandalCoverage": len(allocations),
+        "method": (
+            "Published at 13 pre-split Census mandals. Allocated to current mandals in proportion "
+            "to the 2011 population each current mandal contributes to each legacy unit."
+        ),
+        "legacyUnits": details,
+    }
 
 
 def parse_form20(
@@ -909,8 +1020,11 @@ def main() -> int:
 
     log("Parsing 2011 Census master and village rows…")
     census, census_total, census_audit = parse_census(mapping, lookup, acs_by_name)
-    village, _, village_audit = parse_village_rows(mapping, lookup, acs_by_name)
+    village, legacy_crosswalk, village_audit = parse_village_rows(mapping, lookup, acs_by_name)
     urban_towns, urban_audit = parse_urban_towns()
+
+    log("Allocating published legacy-mandal Muslim counts to current mandals…")
+    muslim_by_mandal, muslim_audit = parse_muslim_data(legacy_crosswalk)
 
     log("Parsing Form 20 mandal-level vote shares…")
     form20, form20_audit = parse_form20(mapping, lookup, acs_by_id, acs_by_name)
@@ -960,6 +1074,9 @@ def main() -> int:
             "rural": v["rural"],
             "urbanPct": pct(v["urban"], c["population"]),
             "urbanTowns": v["urbanTowns"],
+            "muslim": muslim_by_mandal.get(mandal_id),
+            "muslimPct": pct(muslim_by_mandal.get(mandal_id), c["population"]),
+            "muslimAllocation": "modelled",
             "censusVillageRows": v["villageRows"],
             "censusAreaTypes": v["areaTypes"],
             "boothElectors": sum(item["electors"] for item in mandal_booths) if mandal_booths else None,
@@ -981,7 +1098,7 @@ def main() -> int:
     constituencies: list[dict[str, Any]] = []
     for ac_meta in mapping["constituencies"]:
         members = [mandal for mandal in mandals if mandal["acId"] == ac_meta["id"]]
-        totals = sum_group(members, ["population", "sc", "st", "scSt", "urban", "rural", "scMale", "scFemale", "stMale", "stFemale", "boothCount"])
+        totals = sum_group(members, ["population", "sc", "st", "scSt", "urban", "rural", "muslim", "scMale", "scFemale", "stMale", "stFemale", "boothCount"])
         booth_electors = sum(item["electors"] for item in booths if item["acId"] == ac_meta["id"])
         booth_mandals = len({item["mandalId"] for item in booths if item["acId"] == ac_meta["id"]})
         official = supplemental["assembly2023"]["constituencies"][ac_meta["id"]]
@@ -1009,6 +1126,9 @@ def main() -> int:
             "urban": totals["urban"],
             "rural": totals["rural"],
             "urbanPct": pct(totals["urban"], totals["population"]),
+            "muslim": totals["muslim"],
+            "muslimPct": pct(totals["muslim"], totals["population"]),
+            "muslimAllocation": "modelled",
             "mandalIds": [mandal["id"] for mandal in members],
             "mandalCount": len(members),
             "electors2023": official["electors"],
@@ -1032,7 +1152,7 @@ def main() -> int:
     # ---------------------------------------------------------------------
     district_totals = sum_group(
         mandals,
-        ["population", "sc", "st", "scSt", "urban", "rural", "scMale", "scFemale", "stMale", "stFemale"],
+        ["population", "sc", "st", "scSt", "urban", "rural", "muslim", "scMale", "scFemale", "stMale", "stFemale"],
     )
     district = {
         "id": "nirmal",
@@ -1059,6 +1179,9 @@ def main() -> int:
         "rural": district_totals["rural"],
         "urbanPct": pct(district_totals["urban"], district_totals["population"]),
         "ruralPct": pct(district_totals["rural"], district_totals["population"]),
+        "muslim": district_totals["muslim"],
+        "muslimPct": pct(district_totals["muslim"], district_totals["population"]),
+        "muslimAllocation": "modelled",
         "mandalCount": len(mandals),
         "constituencyCount": len(constituencies),
         "urbanTownCount": len(urban_towns),
@@ -1168,6 +1291,15 @@ def main() -> int:
             "difference": (urban_total + rural_total) - district["population"],
             "status": "pass" if urban_total + rural_total == district["population"] else "fail",
             "note": "Urban towns remain separate reference records; village rows are not double-counted.",
+        },
+        {
+            "id": "muslim_total",
+            "label": "Published Muslim Data total",
+            "expected": 99600,
+            "actual": sum(muslim_by_mandal.values()),
+            "difference": sum(muslim_by_mandal.values()) - 99600,
+            "status": "pass" if sum(muslim_by_mandal.values()) == 99600 else "fail",
+            "note": "District total is exact (99,600). Current-mandal values are modelled from 13 legacy units; see muslimAllocation.",
         },
         {
             "id": "gis_mandals",
@@ -1344,6 +1476,18 @@ def main() -> int:
             "source": "Villege Wise data",
         },
         {
+            "field": "Muslim population",
+            "scope": "District",
+            "status": "available",
+            "source": "Muslim Data sheet (99,600 = 14.04% of 709,418)",
+        },
+        {
+            "field": "Muslim population",
+            "scope": "AC / mandal",
+            "status": "modelled",
+            "source": "Allocated from 13 pre-split Census mandals by 2011 population share; district total is exact",
+        },
+        {
             "field": "Total male / female",
             "scope": "District",
             "status": "supplemented",
@@ -1407,7 +1551,11 @@ def main() -> int:
                     "Form 20": {"rowsRead": form20_audit["rowsRead"], "columns": form20_audit["columns"]},
                     "Mandal Censes": census_audit,
                     "Villege Wise data": village_audit,
-                    "Muslim Data": {"rowsRead": 12, "columns": 4, "usedInCoreTotals": False},
+                    "Muslim Data": {
+                        **muslim_audit,
+                        "usedInCoreTotals": True,
+                        "currentMandalValuesAreModelled": True,
+                    },
                 },
             },
             {
@@ -1478,6 +1626,11 @@ def main() -> int:
             "scSt": {"value": district["scSt"], "source": "Mandal Censes", "status": "available"},
             "urban": {"value": district["urban"], "source": "Villege Wise data", "status": "available"},
             "rural": {"value": district["rural"], "source": "Villege Wise data", "status": "available"},
+            "muslim": {
+                "value": district["muslim"],
+                "source": "Muslim Data sheet (district total exact)",
+                "status": "available",
+            },
             "electors2023": {
                 "value": district["electors2023"],
                 "source": "ECI Detailed Results 2023",

@@ -12,7 +12,7 @@
       2023,
       2024
     ],
-    "generatedAt": "2026-12-05T19:29:09.044223+00:00",
+    "generatedAt": "2026-12-06T07:33:45.815899+00:00",
     "numberLocale": "en-IN",
     "baselineNote": "2011 Census baseline used for 2026 delimitation analysis. These are not 2026 population projections."
   },
@@ -41,6 +41,9 @@
     "rural": 557736,
     "urbanPct": 21.38,
     "ruralPct": 78.62,
+    "muslim": 99600,
+    "muslimPct": 14.04,
+    "muslimAllocation": "modelled",
     "mandalCount": 19,
     "constituencyCount": 3,
     "urbanTownCount": 3,
@@ -95,6 +98,9 @@
       "urban": 13485,
       "rural": 101202,
       "urbanPct": 11.76,
+      "muslim": 8335,
+      "muslimPct": 7.27,
+      "muslimAllocation": "modelled",
       "mandalIds": [
         "dasturabad",
         "kaddam-peddur",
@@ -367,6 +373,9 @@
       "urban": 88433,
       "rural": 215581,
       "urbanPct": 29.09,
+      "muslim": 46246,
+      "muslimPct": 15.21,
+      "muslimAllocation": "modelled",
       "mandalIds": [
         "dilawarpur",
         "laxmanchanda",
@@ -643,6 +652,9 @@
       "urban": 49764,
       "rural": 240953,
       "urbanPct": 17.12,
+      "muslim": 45019,
+      "muslimPct": 15.49,
+      "muslimAllocation": "modelled",
       "mandalIds": [
         "basar",
         "bhainsa",
@@ -923,6 +935,9 @@
       "rural": 15814,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 615,
+      "muslimPct": 3.89,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 8,
       "censusAreaTypes": {
         "Rural": 7,
@@ -1000,6 +1015,9 @@
       "rural": 36889,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 1436,
+      "muslimPct": 3.89,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 30,
       "censusAreaTypes": {
         "Rural": 30
@@ -1081,6 +1099,9 @@
           "population": 13485
         }
       ],
+      "muslim": 4874,
+      "muslimPct": 10.14,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 20,
       "censusAreaTypes": {
         "Rural": 18,
@@ -1159,6 +1180,9 @@
       "rural": 13903,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 1410,
+      "muslimPct": 10.14,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 12,
       "censusAreaTypes": {
         "Rural": 11,
@@ -1236,6 +1260,9 @@
       "rural": 19354,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 2930,
+      "muslimPct": 15.14,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 17,
       "censusAreaTypes": {
         "Rural MHQ": 1,
@@ -1318,6 +1345,9 @@
           "population": 49764
         }
       ],
+      "muslim": 26175,
+      "muslimPct": 29.27,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 34,
       "censusAreaTypes": {
         "Rural": 33,
@@ -1395,6 +1425,9 @@
       "rural": 47984,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 3109,
+      "muslimPct": 6.48,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 38,
       "censusAreaTypes": {
         "Rural": 37,
@@ -1472,6 +1505,9 @@
       "rural": 23388,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 1691,
+      "muslimPct": 7.23,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 16,
       "censusAreaTypes": {
         "Rural": 15,
@@ -1549,6 +1585,9 @@
       "rural": 34253,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 1811,
+      "muslimPct": 5.29,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 31,
       "censusAreaTypes": {
         "Rural": 31
@@ -1625,6 +1664,9 @@
       "rural": 36569,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 5535,
+      "muslimPct": 15.14,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 23,
       "censusAreaTypes": {
         "Rural": 22,
@@ -1702,6 +1744,9 @@
       "rural": 39752,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 3768,
+      "muslimPct": 9.48,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 33,
       "censusAreaTypes": {
         "Rural": 32,
@@ -1779,6 +1824,9 @@
       "rural": 23908,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 2849,
+      "muslimPct": 11.92,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 22,
       "censusAreaTypes": {
         "Rural": 21,
@@ -1856,6 +1904,9 @@
       "rural": 31826,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 1566,
+      "muslimPct": 4.92,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 19,
       "censusAreaTypes": {
         "Rural": 18,
@@ -1933,6 +1984,9 @@
       "rural": 32303,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 2228,
+      "muslimPct": 6.9,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 33,
       "censusAreaTypes": {
         "Rural": 32,
@@ -2010,6 +2064,9 @@
       "rural": 21616,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 2070,
+      "muslimPct": 9.58,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 20,
       "censusAreaTypes": {
         "Rural": 20
@@ -2114,6 +2171,9 @@
           "population": 88433
         }
       ],
+      "muslim": 21807,
+      "muslimPct": 24.66,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 1,
       "censusAreaTypes": {
         "Urban": 1
@@ -2190,6 +2250,9 @@
       "rural": 32034,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 7743,
+      "muslimPct": 24.17,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 29,
       "censusAreaTypes": {
         "Rural": 29
@@ -2266,6 +2329,9 @@
       "rural": 47993,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 2700,
+      "muslimPct": 5.63,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 27,
       "censusAreaTypes": {
         "Rural": 27
@@ -2342,6 +2408,9 @@
       "rural": 25901,
       "urbanPct": 0.0,
       "urbanTowns": [],
+      "muslim": 5283,
+      "muslimPct": 20.4,
+      "muslimAllocation": "modelled",
       "censusVillageRows": 13,
       "censusAreaTypes": {
         "Rural": 12,
@@ -9758,8 +9827,8 @@
     }
   ],
   "auditSummary": {
-    "checks": 19,
-    "pass": 13,
+    "checks": 20,
+    "pass": 14,
     "warn": 6,
     "fail": 0,
     "flags": 9,

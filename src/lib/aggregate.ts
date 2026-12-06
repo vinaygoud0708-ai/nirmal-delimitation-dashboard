@@ -19,6 +19,8 @@ export interface Aggregate {
   rural: number
   urbanPct: number | null
   ruralPct: number | null
+  muslim: number | null
+  muslimPct: number | null
   electors: number | null
   votesPolled: number | null
   turnoutPct: number | null
@@ -28,7 +30,9 @@ export interface Aggregate {
   mandalCount: number
 }
 
-function finished(partial: Omit<Aggregate, 'scPct' | 'stPct' | 'scStPct' | 'urbanPct' | 'ruralPct'>): Aggregate {
+function finished(
+  partial: Omit<Aggregate, 'scPct' | 'stPct' | 'scStPct' | 'urbanPct' | 'ruralPct' | 'muslimPct'>,
+): Aggregate {
   return {
     ...partial,
     scPct: pctOf(partial.sc, partial.population),
@@ -36,6 +40,7 @@ function finished(partial: Omit<Aggregate, 'scPct' | 'stPct' | 'scStPct' | 'urba
     scStPct: pctOf(partial.scSt, partial.population),
     urbanPct: pctOf(partial.urban, partial.population),
     ruralPct: pctOf(partial.rural, partial.population),
+    muslimPct: pctOf(partial.muslim, partial.population),
   }
 }
 
@@ -56,6 +61,9 @@ export function aggregateMandals(mandals: Mandal[]): Aggregate {
     female: null,
     urban: sum((mandal) => mandal.urban),
     rural: sum((mandal) => mandal.rural),
+    muslim: mandals.some((mandal) => mandal.muslim !== null)
+      ? sum((mandal) => mandal.muslim ?? 0)
+      : null,
     electors: null,
     votesPolled: null,
     turnoutPct: null,
@@ -80,6 +88,7 @@ export function aggregateConstituency(constituency: Constituency): Aggregate {
     female: constituency.female,
     urban: constituency.urban,
     rural: constituency.rural,
+    muslim: constituency.muslim,
     electors: constituency.electors2023,
     votesPolled: constituency.votesPolled2023,
     turnoutPct: constituency.turnoutPct2023,
@@ -104,6 +113,7 @@ export function aggregateDistrict(district: District): Aggregate {
     female: district.female,
     urban: district.urban,
     rural: district.rural,
+    muslim: district.muslim,
     electors: district.electors2023,
     votesPolled: district.votesPolled2023,
     turnoutPct: district.turnoutPct2023,

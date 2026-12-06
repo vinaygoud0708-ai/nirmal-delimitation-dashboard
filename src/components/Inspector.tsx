@@ -4,6 +4,7 @@ import type { Constituency, Mandal } from '../types'
 import { acById, acColors, acShortName, data, partyColors } from '../lib/data'
 import { formatNumber, formatPct, pctOf } from '../lib/format'
 import { Badge, InfoNote, PartyBadge, PartyLegend, ProportionBar, SectionLabel, ShareBar, Stat, StatusPill } from './ui'
+import { ProbableConstituency } from './ProbableConstituency'
 
 export type InspectorScope =
   | { kind: 'district' }
@@ -92,6 +93,9 @@ export function Inspector({
 
   const form20Units = singleMandal ? singleMandal.form20 : []
   const officialResult = ac?.election2023 ?? null
+  const selectionForm20 = selection.flatMap((mandal) =>
+    mandal.form20.map((unit) => ({ mandal, unit })),
+  )
 
   return (
     <aside className="order-3 flex min-h-0 flex-col overflow-hidden rounded-2xl border border-ink-200/70 bg-white shadow-card">
@@ -189,6 +193,8 @@ export function Inspector({
         </div>
 
         <div className="space-y-4 px-4 py-3">
+          {scope.kind === 'selection' ? <ProbableConstituency mandals={selection} aggregate={aggregate} /> : null}
+
           <div className="grid grid-cols-2 gap-2">
             <Stat label="Population" value={formatNumber(aggregate.population)} sub="2011 Census baseline" />
             <Stat label="Urban / rural" value={formatPct(aggregate.urbanPct, 1)} sub={`${formatNumber(aggregate.urban)} urban`} />
@@ -203,6 +209,9 @@ export function Inspector({
             <CompositionRow label="Scheduled Castes" value={aggregate.sc} total={aggregate.population} color="#2563eb" />
             <CompositionRow label="Scheduled Tribes" value={aggregate.st} total={aggregate.population} color="#0f766e" />
             <CompositionRow label="Urban population" value={aggregate.urban} total={aggregate.population} color="#d97706" />
+            {aggregate.muslim !== null ? (
+              <CompositionRow label="Muslim population" value={aggregate.muslim} total={aggregate.population} color="#be123c" />
+            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -445,24 +454,57 @@ export function Inspector({
                 ) : null}
               </div>
             ) : (
-              <div className="mt-1.5 space-y-1.5">
+              <div className="mt-1.5 space-y-2">
                 <InfoNote tone="amber">
-                  Vote shares are not aggregated across mandals. Without mandal-level vote counts, a combined share would be an
-                  invalid weighted average.
+                  Each row below is the Form 20 workbook share for that mandal. Shares are shown separately because
+                  absolute mandal-level votes are not published; a combined share would be an invalid weighted average.
                 </InfoNote>
-                <div className="space-y-1">
-                  {selection.map((mandal) => (
-                    <div key={mandal.id} className="flex items-center justify-between gap-2 text-[10px]">
-                      <span className="flex min-w-0 items-center gap-1.5 text-ink-600">
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: acColors[mandal.acId] }} />
-                        <span className="truncate">{mandal.name}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-ink-400">
-                        {mandal.form20.filter((unit) => unit.status === 'current').length} Form 20 row
-                        {mandal.form20.filter((unit) => unit.status === 'current').length === 1 ? '' : 's'}
-                      </span>
+                {selectionForm20.length === 0 ? (
+                  <InfoNote tone="amber">No Form 20 rows match the selected mandals.</InfoNote>
+                ) : (
+                  selectionForm20.map(({ mandal, unit }) => (
+                    <div key={`${mandal.id}-${unit.id}`} className="rounded-lg border border-ink-100 px-2.5 py-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] font-semibold text-ink-700">
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: acColors[mandal.acId] }} />
+                          <span className="truncate">{mandal.name}</span>
+                        </span>
+                        <StatusPill status={unit.status} />
+                      </div>
+                      <p className="mt-0.5 text-[9.5px] leading-4 text-ink-400">
+                        {unit.form20Name} · {unit.acName}
+                      </p>
+                      <div className="mt-1.5 space-y-1">
+                        <div className="flex items-center justify-between text-[9px] uppercase tracking-wide text-ink-400">
+                          <span>2023 shares</span>
+                          <span className="normal-case tracking-normal text-ink-400">2024 workbook</span>
+                        </div>
+                        <ShareBar shares={unit.election2023} />
+                        <ShareBar shares={unit.election2024} />
+                        <PartyLegend shares={unit.election2023} className="text-[10px]" />
+                      </div>
                     </div>
-                  ))}
+                  ))
+                )}
+                <div className="rounded-lg border border-ink-100 px-2.5 py-2">
+                  <p className="text-[9px] font-bold uppercase tracking-wide text-ink-400">Parent AC official totals</p>
+                  <div className="mt-1 space-y-1">
+                    {Array.from(new Set(selection.map((mandal) => mandal.acId))).map((acId) => {
+                      const parent = acById.get(acId)
+                      if (!parent) return null
+                      return (
+                        <div key={acId} className="flex items-center justify-between gap-2 text-[10px]">
+                          <span className="flex min-w-0 items-center gap-1.5 text-ink-600">
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: acColors[acId] }} />
+                            <span className="truncate">{parent.name}</span>
+                          </span>
+                          <span className="shrink-0 tabular-nums text-ink-400">
+                            {formatNumber(parent.electors2023)} electors · {formatPct(parent.turnoutPct2023)}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
             )}
